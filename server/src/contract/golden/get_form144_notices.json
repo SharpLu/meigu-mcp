@@ -204,7 +204,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_form144_notices: Number must be less than or equal to 200 at limit"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_form144_notices: Too big: expected number to be <=200 at limit"
             ],
             "tables": [],
             "verbatim": true

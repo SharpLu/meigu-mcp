@@ -199,7 +199,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_congress_trades: Invalid enum value. Expected 'house' | 'senate' | 'all', received 'lords' at chamber"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_congress_trades: Invalid option: expected one of \"house\"|\"senate\"|\"all\" at chamber"
             ],
             "tables": [],
             "verbatim": true

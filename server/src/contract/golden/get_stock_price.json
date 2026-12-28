@@ -193,7 +193,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_price: Invalid enum value. Expected '1y' | '3y' | '5y' | '10y', received '20y' at period"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_price: Invalid option: expected one of \"1y\"|\"3y\"|\"5y\"|\"10y\" at period"
             ],
             "tables": [],
             "verbatim": true

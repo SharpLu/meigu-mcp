@@ -326,7 +326,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_insider_trades: Required at ticker"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_insider_trades: Invalid input: expected string, received undefined at ticker"
             ],
             "tables": [],
             "verbatim": true

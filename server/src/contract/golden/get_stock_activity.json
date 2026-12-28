@@ -263,7 +263,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_activity: Number must be less than or equal to 40 at quarters"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_activity: Too big: expected number to be <=40 at quarters"
             ],
             "tables": [],
             "verbatim": true

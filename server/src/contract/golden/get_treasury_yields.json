@@ -102,7 +102,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_treasury_yields: Number must be less than or equal to 3650 at days"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_treasury_yields: Too big: expected number to be <=3650 at days"
             ],
             "tables": [],
             "verbatim": true

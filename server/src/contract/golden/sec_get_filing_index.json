@@ -130,7 +130,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool sec_get_filing_index: Required at accession_no"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool sec_get_filing_index: Invalid input: expected string, received undefined at accession_no"
             ],
             "tables": [],
             "verbatim": true

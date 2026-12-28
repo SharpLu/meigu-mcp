@@ -205,7 +205,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool list_institutions: Number must be less than or equal to 50 at limit"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool list_institutions: Too big: expected number to be <=50 at limit"
             ],
             "tables": [],
             "verbatim": true

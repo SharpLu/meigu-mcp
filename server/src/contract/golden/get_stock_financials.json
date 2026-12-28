@@ -231,7 +231,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_financials: Invalid enum value. Expected 'quarterly' | 'annual', received 'monthly' at period_type"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_stock_financials: Invalid option: expected one of \"quarterly\"|\"annual\" at period_type"
             ],
             "tables": [],
             "verbatim": true
