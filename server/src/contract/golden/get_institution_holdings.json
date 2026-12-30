@@ -2,9 +2,9 @@
   "tool": "get_institution_holdings",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -28,8 +28,19 @@
               }
             },
             "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
               "entity_grain": "string",
               "family": "null",
+              "filer": {
+                "cik": "string",
+                "latest_quarter": "null",
+                "name": "string",
+                "person": "string",
+                "portfolio_value": "null",
+                "reporting_now": "null"
+              },
               "paging": {
                 "continuation": "string",
                 "has_more": "boolean",
@@ -85,6 +96,7 @@
                 }
               },
               "security_grain": "string",
+              "status": "string",
               "ticker_filter": "null",
               "view": "string"
             }
@@ -97,6 +109,7 @@
         "blocks": [
           {
             "lines": [
+              "TEXT **Filer:** Berkshire Hathaway -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
@@ -108,7 +121,7 @@
               "BLANK",
               "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {
@@ -157,7 +170,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer ko_...) to page further."
+              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer <your key>) to page further."
             ],
             "tables": []
           }
@@ -198,6 +211,231 @@
       }
     },
     {
+      "name": "chinese_name",
+      "arguments": {
+        "institution": "李录",
+        "limit": 5
+      },
+      "why": "A Chinese name from meigu.io's own list: Himalaya Capital, CIK 1709323, named in the answer.",
+      "contract": {
+        "envelope": {
+          "id": "number",
+          "jsonrpc": "string",
+          "result": {
+            "content": {
+              "_array": {
+                "text": "string",
+                "type": "string"
+              }
+            },
+            "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
+              "entity_grain": "string",
+              "family": "null",
+              "filer": {
+                "cik": "string",
+                "latest_quarter": "null",
+                "name": "string",
+                "person": "string",
+                "portfolio_value": "null",
+                "reporting_now": "null"
+              },
+              "paging": {
+                "continuation": "string",
+                "has_more": "boolean",
+                "next_page": "null",
+                "page": "number",
+                "per_page": "number",
+                "plan_row_cap": "number",
+                "returned": "number",
+                "total_count": "number",
+                "truncated_by_plan": "boolean"
+              },
+              "plan_limit": {
+                "continuation": "string",
+                "date_basis": "string",
+                "effective_period": "string",
+                "policy_version": "string",
+                "row_cap": "number",
+                "truncated": "boolean",
+                "window_end": "string",
+                "window_start": "string"
+              },
+              "position_basis": "string",
+              "quarter_date": "string",
+              "quarters": {
+                "_array": "string"
+              },
+              "requested": "string",
+              "requested_cik": "string",
+              "resolved_cik": "string",
+              "rows": {
+                "_array": {
+                  "action": "string",
+                  "call_shares": "string",
+                  "cik": "string",
+                  "equity_shares": "string",
+                  "has_option_legs": "boolean",
+                  "holding_value": "string",
+                  "issuer": "string",
+                  "portfolio_weight_pct": "string",
+                  "put_shares": "string",
+                  "quarter_date": "string",
+                  "reported_by_members": "null",
+                  "security_grain": "string",
+                  "share_change": "string",
+                  "share_classes": {
+                    "_array": {
+                      "holding_value": "string",
+                      "shares_held": "string",
+                      "ticker": "string"
+                    }
+                  },
+                  "shares_held": "string",
+                  "ticker": "string",
+                  "tickers": {
+                    "_array": "string"
+                  }
+                }
+              },
+              "security_grain": "string",
+              "status": "string",
+              "ticker_filter": "null",
+              "view": "string"
+            }
+          }
+        },
+        "isError": false,
+        "contentTypes": [
+          "text"
+        ],
+        "blocks": [
+          {
+            "lines": [
+              "TEXT **Filer:** Himalaya Capital -- Li Lu (李录) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "H2 <VAL> Holdings — Quarter: <DATE>",
+              "TEXT **Positions shown:** <VAL> of <VAL>",
+              "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
+              "TEXT **Security grain:** rows marked † merge several share classes of one issuer (issuer total); the per-class breakdown is listed under the table.",
+              "TEXT *Free-plan window: quarter_date <DATE> to <DATE> (period <DATE>). Earlier data exists and requires Pro -- it is not absent.*",
+              "BLANK",
+              "THEAD # | Ticker | Issuer | Value | Shares | Weight | Change | Action",
+              "TBODY",
+              "BLANK",
+              "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
+              "BLANK",
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
+            ],
+            "tables": [
+              {
+                "columns": [
+                  "#",
+                  "Ticker",
+                  "Issuer",
+                  "Value",
+                  "Shares",
+                  "Weight",
+                  "Change",
+                  "Action"
+                ],
+                "dataRows": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "not_exact",
+      "arguments": {
+        "institution": "Citadel"
+      },
+      "why": "Two filers contain this word and none is called exactly that: candidates, and no holdings. Until 2026-12-30 the largest similar name was answered as if it were the one asked for.",
+      "contract": {
+        "envelope": {
+          "id": "number",
+          "jsonrpc": "string",
+          "result": {
+            "content": {
+              "_array": {
+                "text": "string",
+                "type": "string"
+              }
+            },
+            "structuredContent": {
+              "candidates": {
+                "_array": {
+                  "cik": "string",
+                  "latest_quarter": "string",
+                  "name": "string",
+                  "person": "string",
+                  "portfolio_value": "string",
+                  "reporting_now": "boolean"
+                }
+              },
+              "entity_grain": "string",
+              "family": "null",
+              "filer": "null",
+              "paging": {
+                "continuation": "null",
+                "has_more": "boolean",
+                "next_page": "null",
+                "page": "number",
+                "per_page": "number",
+                "plan_row_cap": "null",
+                "returned": "number",
+                "total_count": "number",
+                "truncated_by_plan": "boolean"
+              },
+              "plan_limit": "null",
+              "position_basis": "null",
+              "quarter_date": "null",
+              "quarters": {
+                "_array": null
+              },
+              "requested": "string",
+              "requested_cik": "null",
+              "resolved_cik": "null",
+              "rows": "null",
+              "security_grain": "string",
+              "status": "string",
+              "ticker_filter": "null",
+              "view": "string"
+            }
+          }
+        },
+        "isError": false,
+        "contentTypes": [
+          "text"
+        ],
+        "blocks": [
+          {
+            "lines": [
+              "TEXT NOT ANSWERED: \"Citadel\" is not exactly the name of one <VAL> filer, so no holdings are returned.",
+              "TEXT The names below are only similar, or share the name. Do not pick one for the user: ask which is meant, then call again with its CIK.",
+              "BLANK",
+              "THEAD Name | Manager | CIK | Latest 13F quarter | Portfolio value",
+              "TBODY"
+            ],
+            "tables": [
+              {
+                "columns": [
+                  "Name",
+                  "Manager",
+                  "CIK",
+                  "Latest 13F quarter",
+                  "Portfolio value"
+                ],
+                "dataRows": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "security",
       "arguments": {
         "institution": "1067983",
@@ -216,8 +454,19 @@
               }
             },
             "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
               "entity_grain": "string",
               "family": "null",
+              "filer": {
+                "cik": "string",
+                "latest_quarter": "null",
+                "name": "string",
+                "person": "string",
+                "portfolio_value": "null",
+                "reporting_now": "null"
+              },
               "paging": {
                 "continuation": "string",
                 "has_more": "boolean",
@@ -273,6 +522,7 @@
                 }
               },
               "security_grain": "string",
+              "status": "string",
               "ticker_filter": "string",
               "view": "string"
             }
@@ -285,6 +535,7 @@
         "blocks": [
           {
             "lines": [
+              "TEXT **Filer:** Berkshire Hathaway -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",

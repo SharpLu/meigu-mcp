@@ -344,7 +344,9 @@ describe("known defects are annotated, never pinned", () => {
     // can no longer observe that tool's headed empty table. Fixed 2026-10-09:
     // paper_only now pins its soft empty sentence and coverage disclosure;
     // registry-defects.test.ts guards against bringing the empty table back.
-    expect(annotated.length).toBeGreaterThanOrEqual(1);
+    // 1 -> 0 (2026-12-30): list_institutions says in words that nothing matched.
+    // The next annotation is a new defect; the checks below apply to it.
+    expect(annotated.length).toBe(0);
     const bad: string[] = [];
     for (const { fixture, c } of annotated) {
       const d = c.knownDefect!;
@@ -355,9 +357,9 @@ describe("known defects are annotated, never pinned", () => {
     expect(bad, bad.join("\n")).toEqual([]);
   });
 
-  it("the still-open audited defects are represented, and the fixed one is not", () => {
+  it("no fixture still claims an audited defect that has been fixed", () => {
     const issues = new Set(annotated.map(({ c }) => c.knownDefect!.issue));
-    expect([...issues].some((i) => i.includes("warning 5"))).toBe(true); // headed empty table
+    expect([...issues].some((i) => i.includes("warning 5"))).toBe(false); // headed empty table, fixed 2026-12-30
     // internal#125 is FIXED (search + executive_cik bound by internal#260) or
     // DELETED (party/state removed from the schema). Same absence assertion as
     // #126 below: a fixture that starts claiming #125 again is a regression or a

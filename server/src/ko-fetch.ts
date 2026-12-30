@@ -167,7 +167,7 @@ function planLimitExplanation(code: string, details: Record<string, unknown> | n
     return (
       `${head} This is a limit of keyless (anonymous) access, not missing data: without an API key ` +
       `meigu.io serves only the first page, capped at 25 rows. Send an API key ` +
-      `(Authorization: Bearer ko_...) to page further.`
+      `(Authorization: Bearer <your key>) to page further.`
     );
   }
   if (typeof d.param === "string" && d.param) {

@@ -2,7 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, type KoConfig, type KoMeta } from "../ko-fetch.js";
-import { resolveInstitution } from "../resolve.js";
+import { resolveInstitution, notResolvedText, resolutionOut, filerLine, oldQuarterLine, type Resolution } from "../resolve.js";
+import { loadSiteNames, siteInvestors, personLabel } from "../site-names.js";
 import { fmtMoney, fmtShares, fmtPct2, num } from "../format.js";
 import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
 import { INSTITUTION_HOLDINGS_OUTPUT, LIST_INSTITUTIONS_OUTPUT } from "../output-schemas.js";
@@ -58,10 +59,11 @@ function legNote(label: string, h: HoldingRow): string {
   return `(opt) ${label}: ${legs}; 13F reports option lines at the underlying's value.`;
 }
 
-function emptyHoldings(requested: string, target: string | null, ticker: string | undefined) {
+function unanswered(requested: string, resolution: Resolution, ticker: string | undefined) {
   return {
     requested,
-    requested_cik: target,
+    ...resolutionOut(resolution),
+    requested_cik: null,
     resolved_cik: null,
     entity_grain: "unknown" as const,
     family: null,
@@ -71,7 +73,7 @@ function emptyHoldings(requested: string, target: string | null, ticker: string 
     view: "snapshot" as const,
     quarters: [],
     quarter_date: null,
-    rows: [],
+    rows: null,
     paging: { page: 1, per_page: 0, returned: 0, total_count: 0, has_more: false, next_page: null,
       continuation: null, plan_row_cap: null, truncated_by_plan: false },
     plan_limit: null,
@@ -108,14 +110,16 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
       "Every answer states its grain: ENTITY (a CIK that belongs to a manager family is answered for the whole family " +
       "by default -- pass entity='filer' for that one filer's own 13F) and SECURITY (the default portfolio merges an " +
       "issuer's share classes into one row, e.g. GOOG+GOOGL, and lists the per-class breakdown; pass `ticker` to get " +
-      "only that security). Shares and value are the 13F-reported totals over all legs; option legs are flagged. " +
+      "only that security). Every answer names the filer, its CIK and the 13F quarter; a name that does not match " +
+      "exactly one filer returns status 'choose' with candidates and NO holdings -- ask the user which one is meant. Shares and value are the 13F-reported totals over all legs; option legs are flagged. " +
       "structuredContent carries exact shares/values and the grain fields.",
     {
       institution: z
         .string()
         .max(200)
         .describe(
-          "Institution CIK number (e.g. '1067983'), slug (e.g. 'berkshire-hathaway'), or name (e.g. 'Berkshire Hathaway') — names are resolved automatically."
+          "Institution CIK number (e.g. '1067983'), or an exact name in English or Chinese: the firm ('Berkshire Hathaway'), " +
+          "or a well-known investor ('Li Lu', '李录'). A name that is not exactly one filer returns candidates and no holdings."
         ),
       ticker: z
         .string()
@@ -135,25 +139,21 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
       limit: z.number().int().min(1).max(100).optional().default(50).describe("Results per page"),
     },
     async ({ institution, ticker, entity, page, limit }) => {
-      // Accept a CIK, a slug, or a free-text name (resolve names -> CIK).
+      // A CIK, or a name that is EXACTLY one filer's; anything else is a list to choose from.
       const resolved = await resolveInstitution(config, institution);
-      if (!resolved) {
+      if (resolved.kind !== "match") {
         return {
-          content: [
-            {
-              type: "text",
-              text: `No institution found matching "${institution}". Use list_institutions or the search tool to find the exact CIK or slug.`,
-            },
-          ],
-          structuredContent: emptyHoldings(institution, null, ticker),
+          content: [{ type: "text", text: notResolvedText(institution, resolved) }],
+          structuredContent: unanswered(institution, resolved, ticker),
         };
       }
+      const filer = resolved.filer;
 
       const tickerFilter = ticker ? ticker.trim().toUpperCase() : undefined;
       const env = asEnvelope<HoldingRow[]>(
         await koFetch<unknown>(
           config,
-          `/api/v1/holdings/${encodeURIComponent(resolved.target)}`,
+          `/api/v1/holdings/${encodeURIComponent(filer.cik)}`,
           {
             ticker: tickerFilter,
             // Security grain for a ticker query: the exact per-class rows.
@@ -172,7 +172,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
       // ── entity grain ──
       const ciks = [...new Set(holdings.map((h) => String(h.cik ?? "")).filter(Boolean))];
       const family = familyOf(meta);
-      const requestedCik = typeof meta.requested_cik === "string" ? meta.requested_cik : resolved.target;
+      const requestedCik = typeof meta.requested_cik === "string" ? meta.requested_cik : filer.cik;
       let entityGrain: "filer" | "family" | "unknown";
       if (meta.entity_grain === "filer" || meta.entity_grain === "family") entityGrain = meta.entity_grain;
       else if (meta.is_family === true) entityGrain = "family";
@@ -213,6 +213,9 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
       const historyRequest = Boolean(tickerFilter) && entityGrain === "family";
       const isHistory = historyRequest || quarters.length > 1;
       const qtr = holdings.length > 0 ? holdings[0].quarter_date : "Unknown";
+      lines.push(filerLine(filer, isHistory && quarters.length > 1 ? `${quarters[quarters.length - 1]} to ${quarters[0]}` : quarters[0] ?? null));
+      const old = page === 1 ? oldQuarterLine(filer, quarters[0] ?? null) : null;
+      if (old) lines.push(old);
       if (isHistory) {
         const span = quarters.length
           ? ` — ${quarters.length} quarter${quarters.length === 1 ? "" : "s"} on this page (${quarters[quarters.length - 1]} to ${quarters[0]})`
@@ -273,6 +276,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           requested: institution,
+          ...resolutionOut(resolved),
           requested_cik: requestedCik,
           resolved_cik: resolvedCik,
           entity_grain: entityGrain,
@@ -322,9 +326,9 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "list_institutions",
-    "List top institutional investors (hedge funds, mutual funds, etc.) tracked in the SEC 13F database. Supports search by name and pagination.",
+    "List top institutional investors (hedge funds, mutual funds, etc.) tracked in the SEC 13F database. Supports search by name and pagination. A search also returns filers whose name is only similar; an exact match on a well-known investor is stated above the table.",
     {
-      search: z.string().max(200).optional().describe("Search by institution name, CIK, or manager name (e.g. 'Klarman' -> Baupost)"),
+      search: z.string().max(200).optional().describe("Search by institution name, CIK, or manager name (e.g. 'Klarman' -> Baupost; '李录' -> Himalaya Capital)"),
       page: z.number().int().min(1).optional().default(1).describe("Page number"),
       limit: z.number().int().min(1).max(50).optional().default(20).describe("Results per page"),
     },
@@ -338,11 +342,18 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         await koFetch<unknown>(config, "/api/v1/institutions", { search, page, per_page: limit }, { envelope: true }),
       );
       const institutions = Array.isArray(env.data) ? env.data : [];
+      const exact = search ? siteInvestors(await loadSiteNames(), search) : [];
 
       const lines: string[] = [];
       lines.push(`## Institutional Investors (Page ${page})\n`);
-      lines.push("| # | Name | CIK | Rank | Category | Portfolio Value | Stocks |");
-      lines.push("|---|------|-----|------|----------|----------------|--------|");
+      for (const g of exact) lines.push(`**Exact match:** ${personLabel(g)} -- ${g.firmEn || g.firm}, CIK ${g.cik}\n`);
+      if (search && institutions.length > 0) lines.push(`*Rows contain or resemble "${search}"; they are not all the same institution.*\n`);
+      if (institutions.length > 0) {
+        lines.push("| # | Name | CIK | Rank | Category | Portfolio Value | Stocks |");
+        lines.push("|---|------|-----|------|----------|----------------|--------|");
+      } else {
+        lines.push(search ? `No row in the institutions list contains "${search}".` : "No institutions on this page.");
+      }
 
       for (const [i, inst] of institutions.entries()) {
         const num = (page - 1) * limit + i + 1;
@@ -361,6 +372,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           search: str(search),
+          exact_matches: exact.map((g) => ({ cik: g.cik, name: g.firmEn || g.firm, person: personLabel(g) })),
           rows: institutions.map((inst) => ({
             cik: str(inst.cik), name: str(inst.name), slug: str(inst.slug), rank: int(inst.rank), category: str(inst.category),
             portfolio_value: dec(inst.portfolio_value), stock_count: int(inst.stock_count),

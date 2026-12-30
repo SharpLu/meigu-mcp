@@ -72,7 +72,9 @@ describe('registry gate (c): every tool route exists upstream', () => {
     // /insider/:cik/transactions joined it. 30 since 2026-10-12: the six
     // /api/v1/eu routes (one leg each), so 28 -> 34 legs as well. USAspending
     // adds four legs on four distinct /api/v1/gov-contracts paths: 38 / 34.
-    expect(legs.length).toBe(38);
+    // 38 -> 49 (2026-12-30): names are looked up, never guessed. /search twice for
+    // institutions and eight times for tickers, and the member route for a full name.
+    expect(legs.length).toBe(49);
     expect(new Set(legs.map((l) => `${l.method} ${l.path}`)).size).toBe(34);
   });
 });
@@ -265,7 +267,7 @@ describe('registry gate (f): declared plan matches what ko-api enforces', () => 
     expect(counts.MISSING ?? 0).toBe(0);
     expect(counts.apiKeyPaid).toBe(1);
     expect(counts.signedTokenOrApiKeyPaid).toBe(1);
-    expect(counts.apiKey).toBe(35);
+    expect(counts.apiKey).toBe(46);
     // GET /api/v1/eu/markets: configuration-only status, no key needed (2026-10-12).
     expect(counts.public).toBe(1);
   });

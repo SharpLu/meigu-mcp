@@ -112,7 +112,7 @@ export default {
       if (keyTransport(req) === "query") {
         headers.set(
           "X-Meigu-Key-Transport-Warning",
-          "API key passed via URL query param is discouraged (URLs leak into logs, history and Referer). Send it as 'Authorization: Bearer ko_...' or the 'x-meigu-api-key' header instead.",
+          "API key passed via URL query param is discouraged (URLs leak into logs, history and Referer). Send it as 'Authorization: Bearer <your key>' or the 'x-meigu-api-key' header instead.",
         );
       }
       return new Response(response.body, {

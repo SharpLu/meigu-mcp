@@ -13,7 +13,7 @@ these 32 tools read; a renamed field upstream turns every table into a header
 with no body, and nothing in this repo would have noticed. That is the shape of
 two mart freezes this org has already paid for (2026-06, 2026-07).
 
-The gate replays 102 recorded tool calls (94 captures and 8 offline government-contract bootstrap captures) against the Worker **built from the
+The gate replays 104 recorded tool calls (96 captures and 8 offline government-contract bootstrap captures) against the Worker **built from the
 commit under test** and compares the **contract**:
 
 | pinned | not pinned |
@@ -104,9 +104,9 @@ skeleton records which lines exist and in what order.
 |---|---|
 | tools covered | 32 / 32 (`tools/list` returns 32; the deploy check asserts `>= 32`) |
 | fixture files | 32, one per tool, in `src/contract/golden/` |
-| replayed cases | 102 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases) |
+| replayed cases | 104 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases, + 2 for names on 2026-12-30: a Chinese name, and one that is not exact) |
 | excluded cases | 2, each with a written reason (below) |
-| annotated known defects | 1 case: `list_institutions.empty` (see §4) |
+| annotated known defects | 0 since 2026-12-30 (see §4) |
 | offline tests added | 37 (suite total 77 -> 114) |
 | plan-gated tools pinning a 403 rather than data | 5 (§6) |
 | activation-gated tools pinning only a pending state | 0 since SE went live (5 from 2026-10-12); the 5 EU dataset tools pin SE rows; no pending answer since every market is live (§6b) |
@@ -135,7 +135,9 @@ issue, forcing a deliberate re-pin. A silent re-pin is unreachable.
 
 | case | issue | probe | what a red means |
 |---|---|---|---|
-| `list_institutions.empty` | audit §3 warning 5 (no issue filed) | `headerWithoutRows` | the empty result became a soft sentence; re-pin |
+| none open | | | |
+
+**Retired 2026-12-30: `list_institutions.empty`.** An empty list is said in words; every other tool already did.
 
 **Retired 2026-10-09: the congress member headed-empty-table defect.**
 The `empty` case already pins the keyless `SIGNIN_REQUIRED` error for page 9999;

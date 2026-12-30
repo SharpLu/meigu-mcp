@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { parseCik, resolveInstitution } from "../resolve.js";
+import { parseCik, resolveInstitution, notResolvedText, filerLine, oldQuarterLine, type Resolution } from "../resolve.js";
+import { holdSiteNames, nameKey, loadSiteNames, SITE_NAMES_URL } from "../site-names.js";
 import { KoApiError, KoTimeoutError } from "../ko-fetch.js";
+import { SAVED_NAMES } from "./setup-site-names.js";
+// @ts-expect-error -- a plain script, the same file CI runs
+import { aliasDiff, aliasesIn } from "../../scripts/check-site-aliases.mjs";
+import aliasFile from "../site-aliases.json";
 
 // Real koFetch, mocked global fetch: the error classes come from the true
 // status mapping, not from a hand-built rejection.
@@ -11,6 +16,17 @@ const err = (status: number) => ({ ok: false, status, json: async () => ({ error
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => { fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock); });
 afterEach(() => vi.unstubAllGlobals());
+
+/** Answers /institutions with `rows` and /search with `people`. */
+const upstream = (rows: unknown[], people: unknown[] = []) =>
+  fetchMock.mockImplementation(async (url: string) => ok(String(url).includes("/api/v1/search?") ? { institutions: people } : rows));
+const cikOf = (r: Resolution) => (r.kind === "match" ? r.filer.cik : r.kind);
+const ciksOf = (r: Resolution) => (r.kind === "candidates" ? r.candidates.map((c) => c.cik) : r.kind);
+
+// Rows as api.meigu.io returned them on 2026-12-30.
+const FIERA = { cik: "1505817", name: "Fiera Capital Corp", slug: "fiera-capital-corp-1505817", founder_name: null, portfolio_value: "40000000000", quarter_date: "2026-09-30", is_current_filer: true };
+const PERSHING_NOW = { cik: "2026053", name: "PERSHING SQUARE HOLDCO, L.P.", founder_name: "Bill Ackman", portfolio_value: "30796550126", quarter_date: "2026-09-30", is_current_filer: true };
+const PERSHING_OLD = { cik: "1336528", name: "Pershing Square Capital Management, L.P.", founder_name: "Bill Ackman", portfolio_value: "13000000000", quarter_date: "2026-03-31", is_current_filer: false };
 
 describe("parseCik", () => {
   it.each([
@@ -27,45 +43,202 @@ describe("parseCik", () => {
   );
 });
 
-describe("resolveInstitution", () => {
-  it("a CIK never triggers a lookup", async () => {
-    expect(await resolveInstitution(config, "CIK 1067983")).toEqual({ target: "1067983", note: "" });
+describe("names on the site's list resolve to the CIK the person files under now", () => {
+  it.each([
+    ["李录", "1709323"], ["Li Lu", "1709323"], ["li lu", "1709323"], ["li-lu", "1709323"], ["Himalaya Capital", "1709323"], ["喜马拉雅资本", "1709323"],
+    ["段永平", "1759760"], ["Duan Yongping", "1759760"],
+    ["巴菲特", "1067983"], ["沃伦·巴菲特", "1067983"], ["沃伦巴菲特", "1067983"], ["Warren Buffett", "1067983"], ["Berkshire Hathaway Inc.", "1067983"],
+    ["阿克曼", "2026053"], ["Bill Ackman", "2026053"], ["潘兴广场", "2026053"],
+  ])("%s -> %s, without asking the API", async (name, cik) => {
+    expect(cikOf(await resolveInstitution(config, name))).toBe(cik);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("a slug passes through unless the caller needs a CIK", async () => {
-    expect(await resolveInstitution(config, "berkshire-hathaway")).toEqual({ target: "berkshire-hathaway", note: "" });
-    expect(fetchMock).not.toHaveBeenCalled();
-    fetchMock.mockResolvedValue(ok([{ cik: "1067983", name: "Berkshire Hathaway Inc", slug: "berkshire-hathaway" }]));
-    expect((await resolveInstitution(config, "berkshire-hathaway", { cikOnly: true }))?.target).toBe("1067983");
+  it("every investor on the list is found by Chinese name, English name and slug", async () => {
+    upstream([]);
+    const wrong: string[] = [];
+    for (const g of SAVED_NAMES.investors) {
+      const same = SAVED_NAMES.investors.filter((x) => x.name === g.name).map((x) => x.cik).sort();
+      for (const n of [g.name, g.alt].filter(Boolean)) {
+        const r = await resolveInstitution(config, n);
+        const got = r.kind === "match" ? [r.filer.cik] : r.kind === "candidates" ? r.candidates.map((c) => c.cik).sort() : [];
+        if (JSON.stringify(got) !== JSON.stringify(same)) wrong.push(`${n}: ${got} instead of ${same}`);
+      }
+      const bySlug = await resolveInstitution(config, g.slug);
+      if (cikOf(bySlug) !== g.cik) wrong.push(`${g.slug}: ${cikOf(bySlug)}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(SAVED_NAMES.investors.length).toBe(179);
   });
 
-  it("a name with digits is searched by name", async () => {
-    fetchMock.mockResolvedValue(ok([{ cik: "1603466", name: "Point72 Asset Management, L.P.", slug: "p" }]));
-    const r = await resolveInstitution(config, "Point72 Asset Management");
-    expect(r?.target).toBe("1603466");
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/api/v1/institutions?");
+  it("two entities under one name are both offered, neither is chosen", async () => {
+    upstream([]);
+    const r = await resolveInstitution(config, "Mario Gabelli");
+    expect(ciksOf(r)).toEqual(["1081407", "932724"]);
+  });
+});
+
+describe("a name that is not exactly one filer gets candidates, never a pick", () => {
+  it("'Li Lu' with the site list unreadable is not answered with Fiera Capital", async () => {
+    holdSiteNames(null);
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url) === SITE_NAMES_URL) return err(503);
+      if (String(url).includes("/api/v1/search?")) {
+        return ok({ institutions: [{ cik: "1505817", matched_person: { name: "Lucas Emilio Pontillo", slug: null } }] });
+      }
+      return ok([FIERA]);
+    });
+    const r = await resolveInstitution(config, "Li Lu");
+    expect(ciksOf(r)).toEqual(["1505817"]);
+    if (r.kind === "match") throw new Error("answered");
+    const text = notResolvedText("Li Lu", r);
+    expect(text).toMatch(/^NOT ANSWERED/);
+    expect(text).toContain("could not be read");
+    expect(text).toContain("| **Fiera Capital Corp** | — | 1505817 | 2026-09-30 | $40.00B |");
   });
 
-  it("returns null only for a successful lookup with zero matches", async () => {
-    fetchMock.mockResolvedValue(ok([]));
-    expect(await resolveInstitution(config, "zzzqqq no such fund")).toBeNull();
+  it("with the list unreadable, a manager the API lists by name still resolves", async () => {
+    holdSiteNames(null);
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u === SITE_NAMES_URL) return err(503);
+      if (u.includes("/api/v1/search?")) return ok({ institutions: [{ cik: "1709323", matched_person: { name: "Li Lu", slug: "li-lu" } }] });
+      return ok(u.includes("search=1709323") ? [{ cik: "1709323", name: "Himalaya Capital Management LLC", quarter_date: "2026-09-30", is_current_filer: true }] : [FIERA]);
+    });
+    expect(cikOf(await resolveInstitution(config, "Li Lu"))).toBe("1709323");
   });
 
-  it("a 429 propagates as KoApiError(429), not as 'not found'", async () => {
-    fetchMock.mockResolvedValue(err(429));
+  it("an officer who merely has the name does not count", async () => {
+    upstream([FIERA], [{ cik: "1505817", matched_person: { name: "Jane Roe", slug: null } }]);
+    expect(ciksOf(await resolveInstitution(config, "Jane Roe"))).toEqual(["1505817"]);
+  });
+
+  it("'Citadel' is a word in two names and the name of none", async () => {
+    upstream([{ cik: "1423053", name: "Citadel Advisors LLC", is_current_filer: true }, { cik: "9", name: "Citadel Investment Advisory, Inc.", is_current_filer: true }]);
+    expect(ciksOf(await resolveInstitution(config, "Citadel"))).toEqual(["1423053", "9"]);
+  });
+
+  it("an upstream-style slug prefix is a name, not a passthrough", async () => {
+    upstream([{ cik: "1037389", name: "Renaissance Technologies LLC", is_current_filer: true }]);
+    expect(ciksOf(await resolveInstitution(config, "renaissance-tech"))).toEqual(["1037389"]);
+    expect(cikOf(await resolveInstitution(config, "renaissance-technologies"))).toBe("1037389");
+  });
+
+  it("a full slug resolves only when that CIK really has that slug", async () => {
+    upstream([{ cik: "886982", name: "GOLDMAN SACHS GROUP INC", slug: "goldman-sachs-group-inc-886982", is_current_filer: true }]);
+    expect(cikOf(await resolveInstitution(config, "goldman-sachs-group-inc-886982"))).toBe("886982");
+    expect(ciksOf(await resolveInstitution(config, "morgan-stanley-886982"))).toEqual(["886982"]);
+  });
+
+  it("zero matches is 'none'; a Chinese name nobody has is 'none' too", async () => {
+    upstream([]);
+    expect((await resolveInstitution(config, "zzzqqq no such fund")).kind).toBe("none");
+    expect((await resolveInstitution(config, "张三丰")).kind).toBe("none");
+  });
+
+  it("several exact names: the one still reporting, with the older ones named", async () => {
+    upstream([{ cik: "2012383", name: "BlackRock, Inc.", is_current_filer: true }, { cik: "1364742", name: "BLACKROCK INC", is_current_filer: false, quarter_date: "2024-09-30" }]);
+    const r = await resolveInstitution(config, "BlackRock");
+    expect(cikOf(r)).toBe("2012383");
+    expect(r.kind === "match" && r.note).toContain("CIK 1364742, last 13F 2024-09-30");
+  });
+
+  it("a legal form is not part of a name, any other word is", () => {
+    expect(nameKey("Point72 Asset Management, L.P.")).toBe(nameKey("point72 asset management"));
+    expect(nameKey("Citadel Advisors LLC")).not.toBe(nameKey("Citadel"));
+    expect(nameKey("Li Na")).not.toBe(nameKey("Li"));
+  });
+});
+
+describe("a filer that stopped reporting is never passed off as current", () => {
+  it("the old Pershing Square name offers the current filer first", async () => {
+    fetchMock.mockImplementation(async (url: string) => ok(String(url).includes("search=2026053") ? [PERSHING_NOW] : [PERSHING_OLD]));
+    expect(ciksOf(await resolveInstitution(config, "Pershing Square Capital Management"))).toEqual(["2026053", "1336528"]);
+  });
+
+  it("asked for by CIK it is answered, marked as stopped, with the current CIK", async () => {
+    upstream([PERSHING_OLD]);
+    const r = await resolveInstitution(config, "1336528");
+    if (r.kind !== "match") throw new Error(r.kind);
+    expect(r.filer.current).toBe(false);
+    expect(r.note).toContain("CIK 2026053");
+    expect(oldQuarterLine(r.filer, "2026-03-31")).toContain("has stopped reporting");
+  });
+
+  it("a quarter that a newer deadline has overtaken is called old", () => {
+    const f = { cik: "1", name: "A", person: null, quarter: null, value: null, current: null };
+    const now = Date.parse("2026-12-30");
+    expect(oldQuarterLine(f, "2026-09-30", now)).toBeNull();
+    expect(oldQuarterLine(f, "2026-06-30", now)).toContain("2026-06-30");
+    expect(oldQuarterLine(f, null, now)).toBeNull();
+  });
+});
+
+describe("a CIK", () => {
+  it("is that CIK, leading zeros or not, and only the row with that very CIK names it", async () => {
+    upstream([{ cik: "72971", name: "Wells Fargo" }, { cik: "72", name: "Somebody" }]);
+    const r = await resolveInstitution(config, "CIK 0000000072");
+    expect(r.kind === "match" && filerLine(r.filer, "2026-09-30")).toBe("**Filer:** Somebody -- CIK 72 -- 13F quarter 2026-09-30");
+  });
+
+  it("nobody has on file is said to be unknown", async () => {
+    upstream([]);
+    const r = await resolveInstitution(config, "999999999");
+    expect(r.kind === "match" && filerLine(r.filer, null)).toContain("name not on file at meigu.io -- CIK 999999999 -- 13F quarter none returned");
+  });
+});
+
+describe("a failed lookup is a failure, not 'not found'", () => {
+  it.each([401, 403, 429, 500, 502, 503])("a %i propagates", async (status) => {
+    fetchMock.mockResolvedValue(err(status));
     const e = await resolveInstitution(config, "Point72 Asset Management").then(() => null, (x: unknown) => x);
     expect(e).toBeInstanceOf(KoApiError);
-    expect((e as KoApiError).status).toBe(429);
-  });
-
-  it.each([401, 403, 500, 502, 503])("a %i propagates", async (status) => {
-    fetchMock.mockResolvedValue(err(status));
-    await expect(resolveInstitution(config, "Point72 Asset Management")).rejects.toBeInstanceOf(KoApiError);
+    expect((e as KoApiError).status).toBe(status);
   });
 
   it("a timeout propagates as KoTimeoutError", async () => {
     fetchMock.mockRejectedValue(Object.assign(new Error("t"), { name: "TimeoutError" }));
     await expect(resolveInstitution(config, "Point72 Asset Management")).rejects.toBeInstanceOf(KoTimeoutError);
+  });
+});
+
+describe("the site's list", () => {
+  it("is read once, without the caller's key, and kept when a later read fails", async () => {
+    holdSiteNames(null);
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ gurus: SAVED_NAMES.investors, members: [], tickers: [] }) });
+    vi.useFakeTimers();
+    try {
+      expect((await loadSiteNames())?.investors.length).toBe(179);
+      await loadSiteNames();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(fetchMock.mock.calls[0])).not.toMatch(/authorization/i);
+      vi.advanceTimersByTime(11 * 60_000);
+      fetchMock.mockRejectedValue(new Error("down"));
+      expect((await loadSiteNames())?.investors.length).toBe(179);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a body that is not the list is a failed read, not an empty list", async () => {
+    holdSiteNames(null);
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ gurus: [], members: [], tickers: [] }) });
+    expect(await loadSiteNames()).toBeNull();
+  });
+
+  it("every alias belongs to an investor or member on the list, and no alias is another one's name", () => {
+    const slugs = new Set([...SAVED_NAMES.investors, ...SAVED_NAMES.members].map((x) => x.slug));
+    const aliases = aliasFile.aliases as Record<string, string[]>;
+    expect(Object.keys(aliases).filter((s) => !slugs.has(s))).toEqual([]);
+    const taken = Object.entries(aliases).flatMap(([slug, names]) => names.filter((n) =>
+      SAVED_NAMES.investors.some((g) => g.slug !== slug && [g.name, g.alt, g.firm].some((x) => x && nameKey(x) === nameKey(n)))));
+    expect(taken).toEqual([]);
+  });
+
+  it("the alias check reads the table out of a site script and reports each difference", () => {
+    const js = 'x=1;let a={"bill-ackman":["\u6bd4\u5c14\\xb7\u963f\u514b\u66fc"],"li-lu":["B"]},r=e=>e';
+    expect(aliasesIn(js)).toEqual({ "bill-ackman": ["比尔·阿克曼"], "li-lu": ["B"] });
+    expect(aliasesIn("nothing here")).toBeNull();
+    expect(aliasDiff({ a: ["1"], b: ["2"] }, { a: ["1"], b: ["3"], c: ["4"] })).toHaveLength(2);
   });
 });

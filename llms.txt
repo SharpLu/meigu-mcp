@@ -27,7 +27,7 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - get_gov_contracts(ticker, period, fiscal_year, from, to, agency, sub_agency, include, award_id, sort, page, limit): issuer obligations or attributed award actions
 - search_gov_contracts(view, ticker, agency, sub_agency, period, fiscal_year, from, to, recipient, naics, award_type, min_amount, sort_actions, sort_companies, page, limit): actions or companies
 - search(query, limit): universal search across institutions, stocks, Congress members
-- get_institution_holdings(institution, ticker, entity, page, limit): 13F holdings by CIK or fuzzy name; states entity grain (filer vs family) and security grain (share classes merged vs one security)
+- get_institution_holdings(institution, ticker, entity, page, limit): 13F holdings by CIK or by name (English or Chinese); a name that is not exactly one filer returns candidates, never holdings; states entity grain (filer vs family) and security grain (share classes merged vs one security)
 - list_institutions(search, page, limit): 13F filers ranked by portfolio value
 - get_stock_profile(ticker): company info + ownership summary
 - get_stock_holders(ticker, page, limit): institutional holders of a ticker

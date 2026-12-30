@@ -9,8 +9,8 @@
  * probe covers every key of the tool's zod schema.
  *
  * `institution` is deliberately free text for the two tools with a
- * name-resolution leg: a CIK or slug short-circuits resolve.ts and that leg
- * would never be observed.
+ * name-resolution leg and matches no filer, so every lookup runs; a variant with
+ * a CIK reaches the primary route. ZZZQQ does the same for the ticker lookup.
  */
 import { registerInstitutionTools } from '../../tools/institutions.js';
 import { registerStockTools } from '../../tools/stocks.js';
@@ -89,7 +89,18 @@ export const PROBE_VARIANTS: Record<string, Array<Record<string, unknown>>> = {
   ],
   // executive_cik present -> /insider/:cik/transactions (main probe);
   // absent -> /insider-trades (this variant).
-  get_insider_trades: [{ ticker: 'AAPL', period: '1Y', page: 2, limit: 25 }],
+  get_insider_trades: [{ ticker: 'AAPL', period: '1Y', page: 2, limit: 25 }, { ticker: 'ZZZQQ' }],
+  // A name that is not on the site's list and is no filer's: the lookups run, nothing is answered.
+  get_institution_holdings: [{ institution: 'No Such Fund' }, { institution: '1067983' }],
+  get_crypto_holder: [{ institution: '1512857' }],
+  get_congress_trades: [{ search: 'Nancy Pelosi' }],
+  get_stock_profile: [{ ticker: 'ZZZQQ' }],
+  get_stock_holders: [{ ticker: 'ZZZQQ' }],
+  get_stock_activity: [{ ticker: 'ZZZQQ' }],
+  get_stock_price: [{ ticker: 'ZZZQQ', period: '1y' }],
+  get_stock_financials: [{ ticker: 'ZZZQQ', period_type: 'quarterly' }],
+  get_form144_notices: [{ ticker: 'ZZZQQ' }],
+  get_ftd_data: [{ ticker: 'ZZZQQ', days: 90 }],
 };
 
 /**

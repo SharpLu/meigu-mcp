@@ -2,9 +2,9 @@
   "tool": "get_stock_holders",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:49873",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -28,6 +28,7 @@
               }
             },
             "structuredContent": {
+              "company": "string",
               "entity_grain": "string",
               "family": "null",
               "paging": {
@@ -91,6 +92,7 @@
           {
             "lines": [
               "H2 Institutional Holders of AAPL — <VAL>",
+              "TEXT **Security:** AAPL -- Apple (苹果)",
               "TEXT **Total institutions:** <VAL>",
               "TEXT *Shares and Value are the <VAL> totals over all legs (common + shares underlying calls + puts); rows marked (opt) include option legs.*",
               "TEXT **Entity grain:** filer -- each row is ONE <VAL> filer CIK, not a manager family (one family's filers can appear as separate rows).",
@@ -101,7 +103,7 @@
               "BLANK",
               "TEXT *(opt) BlackRock, Inc.: <VAL> common + <VAL> via calls; <VAL> reports option lines at the underlying's value.*",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {
@@ -149,7 +151,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer ko_...) to page further."
+              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer <your key>) to page further."
             ],
             "tables": []
           }
@@ -174,6 +176,7 @@
               }
             },
             "structuredContent": {
+              "company": "null",
               "entity_grain": "string",
               "family": "null",
               "paging": {
@@ -216,7 +219,8 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No institutional holders found for ZZZQQ. Check the ticker symbol."
+              "TEXT No institutional holders found for ZZZQQ. Check the ticker symbol.",
+              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean"
             ],
             "tables": []
           }

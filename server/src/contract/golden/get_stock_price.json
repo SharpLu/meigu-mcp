@@ -2,9 +2,9 @@
   "tool": "get_stock_price",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -27,6 +27,7 @@
               }
             },
             "structuredContent": {
+              "company": "string",
               "days_requested": "number",
               "latest": {
                 "close": "string",
@@ -73,6 +74,7 @@
           {
             "lines": [
               "H2 AAPL Price — <VAL>",
+              "TEXT **Security:** AAPL -- Apple (苹果)",
               "BLANK",
               "THEAD Metric | Value",
               "TBODY",
@@ -126,6 +128,7 @@
               }
             },
             "structuredContent": {
+              "company": "null",
               "days_requested": "number",
               "latest": "null",
               "period": "string",
@@ -158,7 +161,8 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No price data found for ZZZQQ."
+              "TEXT No price data found for ZZZQQ.",
+              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean"
             ],
             "tables": []
           }

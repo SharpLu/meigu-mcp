@@ -2,9 +2,9 @@
   "tool": "get_ftd_data",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -27,6 +27,7 @@
               }
             },
             "structuredContent": {
+              "company": "null",
               "measure": "string",
               "paging": {
                 "continuation": "string",
@@ -63,7 +64,8 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No FTD data found for ZZZQQ."
+              "TEXT No FTD data found for ZZZQQ.",
+              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean"
             ],
             "tables": []
           }
@@ -126,6 +128,7 @@
               }
             },
             "structuredContent": {
+              "company": "string",
               "measure": "string",
               "paging": {
                 "continuation": "string",
@@ -168,13 +171,14 @@
           {
             "lines": [
               "H2 SEC Failures-to-Deliver — AAPL",
+              "TEXT **Security:** AAPL -- Apple (苹果)",
               "TEXT *Quantity = outstanding fail balance on that settlement date (not new fails that day); do not sum across dates.*",
               "TEXT *Free-plan window: settlement_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
               "BLANK",
               "THEAD Date | Ticker | Quantity | Price",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {

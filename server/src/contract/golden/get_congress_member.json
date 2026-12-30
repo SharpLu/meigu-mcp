@@ -2,9 +2,9 @@
   "tool": "get_congress_member",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -28,6 +28,10 @@
               }
             },
             "structuredContent": {
+              "answered_member": "string",
+              "candidates": {
+                "_array": null
+              },
               "coverage": {
                 "note": "null",
                 "paper_filings": "number"
@@ -77,13 +81,13 @@
         "blocks": [
           {
             "lines": [
-              "H2 nancy-pelosi — Trading History",
+              "H2 Nancy Pelosi — Trading History",
               "TEXT <VAL> trades returned*",
               "BLANK",
               "THEAD Date | Ticker | Asset | Type | Amount | Disclosed | Owner",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {
@@ -131,7 +135,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer ko_...) to page further."
+              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer <your key>) to page further."
             ],
             "tables": []
           }
@@ -157,6 +161,10 @@
               }
             },
             "structuredContent": {
+              "answered_member": "string",
+              "candidates": {
+                "_array": null
+              },
               "coverage": {
                 "note": "string",
                 "paper_filings": "number"
@@ -196,7 +204,7 @@
         "blocks": [
           {
             "lines": [
-              "H2 mccaul — Trading History",
+              "H2 Michael T. McCaul — Trading History",
               "BLANK",
               "TEXT No machine-readable trades returned for this member.",
               "BLANK",

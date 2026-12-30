@@ -3,6 +3,7 @@ import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { dec, decSub, planLimitOf } from "../paging.js";
+import { resolveSecurity, securityLine } from "../security.js";
 import { STOCK_FINANCIALS_OUTPUT } from "../output-schemas.js";
 import { fmtMoney } from "../format.js";
 
@@ -40,7 +41,10 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
         .describe("Number of periods to return (default 8)"),
     },
     async ({ ticker, period_type, limit }) => {
-      const t = ticker.toUpperCase();
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
+      const t = security.ticker;
       // The endpoint returns { quarterly: [...], annual: [...] } (oldest->newest),
       // NOT a flat array. Pick the requested series and take the most recent `limit`.
       //
@@ -80,8 +84,8 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
 
       if (rows.length === 0) {
         return {
-          content: [{ type: "text", text: `No ${period_type} financial data found for ${t}.` }],
-          structuredContent: { ticker: t, period_type, periods: [], plan_note: null, plan_limit: planLimitOf(env.meta) },
+          content: [{ type: "text", text: `No ${period_type} financial data found for ${t}.\n${securityLine(security)}` }],
+          structuredContent: { ticker: t, company: security.company, period_type, periods: [], plan_note: null, plan_limit: planLimitOf(env.meta) },
         };
       }
 
@@ -91,6 +95,7 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
 
       const lines: string[] = [
         `## ${t} Financials — ${period_type === "annual" ? "Annual" : "Quarterly"}`,
+        securityLine(security),
         "",
         "| Period | Revenue | Net Income | EPS | Gross Margin | Op Margin | Op Cash Flow | D/E |",
         "|--------|---------|------------|-----|-------------|-----------|--------------|-----|",
@@ -141,6 +146,7 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           ticker: t,
+          company: security.company,
           period_type,
           periods: rows.map((r) => ({
             period_end: r.period_end ?? null,

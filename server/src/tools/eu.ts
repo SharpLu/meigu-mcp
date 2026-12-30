@@ -567,7 +567,7 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
       if (sw?.truncated) {
         lines.push(
           `*Keyless access caps each list at ${sw.row_cap ?? "a fixed number of"} rows; more rows may exist. ` +
-          "Send an API key (Authorization: Bearer ko_...) for the full list.*",
+          "Send an API key (Authorization: Bearer <your key>) for the full list.*",
         );
       }
 

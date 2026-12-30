@@ -2,9 +2,9 @@
   "tool": "list_insider_traders",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -28,6 +28,9 @@
               }
             },
             "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
               "grain": "string",
               "paging": {
                 "continuation": "string",
@@ -81,11 +84,12 @@
               "H2 Insider Traders — Page <VAL>",
               "TEXT *Grain: one row per insider per trade date. P/S = SEC codes P (purchase) / S (sale), open market or private; All Disposed also counts tax withholding, gifts and other non-market dispositions.*",
               "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *\"Cook\" is only part of a longer word in these names, so they are other people: Cooke Shane.*",
               "BLANK",
               "THEAD Ticker | Company | Person (CIK) | Title | Trade Date | Lines | Code P Bought $ | Code S Sold $ | All Disposed $ | Shares Owned",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {
@@ -126,6 +130,9 @@
               }
             },
             "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
               "grain": "string",
               "paging": {
                 "continuation": "string",
@@ -167,26 +174,9 @@
               "TEXT *Grain: one row per insider per trade date. P/S = SEC codes P (purchase) / S (sale), open market or private; All Disposed also counts tax withholding, gifts and other non-market dispositions.*",
               "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
               "BLANK",
-              "THEAD Ticker | Company | Person (CIK) | Title | Trade Date | Lines | Code P Bought $ | Code S Sold $ | All Disposed $ | Shares Owned",
-              "TBODY"
+              "TEXT No insider trade found for \"zzzqqq\". This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first)."
             ],
-            "tables": [
-              {
-                "columns": [
-                  "Ticker",
-                  "Company",
-                  "Person (CIK)",
-                  "Title",
-                  "Trade Date",
-                  "Lines",
-                  "Code P Bought $",
-                  "Code S Sold $",
-                  "All Disposed $",
-                  "Shares Owned"
-                ],
-                "dataRows": 0
-              }
-            ]
+            "tables": []
           }
         ]
       }

@@ -217,7 +217,7 @@ describe("get_stock_financials: a plan limit is not 'No financial data found'", 
     mock.mockResolvedValue({ data: { quarterly: [q], annual: [] }, meta: {} } as never);
     const r = await call("get_stock_financials", { ticker: "AAPL", period_type: "annual" });
     expect(r.isError).toBeFalsy();
-    expect(text(r)).toBe("No annual financial data found for AAPL.");
+    expect(text(r)).toBe("No annual financial data found for AAPL.\n**Security:** AAPL -- Apple (苹果)");
   });
 });
 
@@ -467,7 +467,8 @@ describe("get_institution_holdings states entity and security grain", () => {
   it("entity='filer' sends single_entity", async () => {
     mock.mockResolvedValue({ data: [], meta: {} } as never);
     const r = await call("get_institution_holdings", { institution: "1446194", entity: "filer" });
-    expect(mock.mock.calls[0][2]).toMatchObject({ single_entity: "true" });
+    // calls[0] asks who CIK 1446194 is: the answer names the filer.
+    expect(mock.mock.calls[1][2]).toMatchObject({ single_entity: "true" });
     expect(r.isError).toBeFalsy();
   });
 });

@@ -243,9 +243,14 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     planReason: 'apiKey; /api/v1/holdings is on no free blockedPrefix',
     upstreamRoutes: [
       {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when neither the site list nor a registered filer name matches (resolve.ts step 4)',
+      },
+      {
         path: '/api/v1/institutions', method: 'GET', params: ['search', 'limit'],
         transport: 'koFetch', role: 'name-resolution',
-        conditional: 'only when `institution` is free text, not a CIK or slug (resolve.ts isIdentifier)',
+        conditional: 'unless `institution` is on the list meigu.io publishes (site-names.ts): identifies a CIK, matches a registered name, or lists candidates',
       },
       {
         path: '/api/v1/holdings/:cik', method: 'GET',
@@ -282,6 +287,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/stocks/:ticker', method: 'GET', params: [], transport: 'koFetch', role: 'primary' },
     ],
   },
@@ -293,6 +303,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/stock-holders/:ticker', method: 'GET', params: ['type', 'page', 'limit'], transport: 'koFetch', role: 'primary' },
     ],
     notes: 'the one route that reads `per_page || limit`, so `limit` is live here',
@@ -305,6 +320,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       {
         path: '/api/v1/stock-holders/:ticker', method: 'GET', params: ['type', 'quarters'], transport: 'koFetch', role: 'primary',
         conditional:
@@ -321,6 +341,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/stock-price/:ticker', method: 'GET', params: ['days', 'per_page'], transport: 'koFetch', role: 'primary' },
     ],
     notes: 'the only tool whose wire params were asserted by a test before this registry existed',
@@ -333,6 +358,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/stocks/:ticker/financials/historical', method: 'GET', params: ['period_type'], transport: 'koFetch', role: 'primary' },
     ],
     notes: '`limit` is a client-side slice of the returned series, never sent upstream',
@@ -347,6 +377,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       {
         path: '/api/v1/insider-trades', method: 'GET', params: ['ticker', 'period', 'include', 'page', 'per_page'],
         transport: 'koFetch', role: 'primary',
@@ -384,6 +419,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/congress-trades/:member', method: 'GET', params: ['page', 'per_page'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when `search` is a full or Chinese name: finds the name as filed, which is what the feed filters on',
+      },
       {
         path: '/api/v1/congress-trades', method: 'GET',
         params: ['chamber', 'ticker', 'search', 'sort', 'page', 'limit'],
@@ -423,6 +463,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/form144-notices', method: 'GET', params: ['ticker', 'filer_cik', 'per_page'], transport: 'koFetch', role: 'primary' },
     ],
     notes: 'upstream `page` exists but the tool does not expose it',
@@ -514,6 +559,11 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     plan: 'free',
     planReason: 'apiKey; /api/v1/sec is NOT a free blockedPrefix (only /sec/13dg, /sec/form-d, /sec/buybacks are)',
     upstreamRoutes: [
+      {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
+      },
       { path: '/api/v1/sec/ftd', method: 'GET', params: ['ticker', 'days', 'page', 'per_page'], transport: 'koFetch', role: 'primary' },
     ],
   },
@@ -561,9 +611,14 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     planReason: 'apiKey; no free blockedPrefix',
     upstreamRoutes: [
       {
+        path: '/api/v1/search', method: 'GET', params: ['q', 'limit'],
+        transport: 'koFetch', role: 'name-resolution',
+        conditional: 'only when neither the site list nor a registered filer name matches (resolve.ts step 4)',
+      },
+      {
         path: '/api/v1/institutions', method: 'GET', params: ['search', 'limit'],
         transport: 'koFetch', role: 'name-resolution',
-        conditional: 'only when `institution` is free text, not a CIK or slug (resolve.ts isIdentifier)',
+        conditional: 'unless `institution` is on the list meigu.io publishes (site-names.ts): identifies a CIK, matches a registered name, or lists candidates',
       },
       { path: '/api/v1/crypto/holder/:cik', method: 'GET', params: [], transport: 'koFetch', role: 'primary' },
     ],
@@ -793,10 +848,6 @@ export const BEHAVIOURAL_DEFECTS: readonly BehaviouralDefect[] = [
   // now states the Pro requirement, and a Free/keyless refusal of both paid
   // legs returns isError with the plan message instead of a success envelope
   // holding an unsigned link and "(excerpt unavailable: 403)".
-  {
-    id: 'headed-empty-table',
-    issue: null,
-    what: 'list_institutions renders an empty result as a table header with no rows, unlike the soft "no results" sentence the other 23 tools use. A headed empty table reads to a model as a valid, complete, empty answer.',
-    stillTrue: 'list_institutions emits a markdown table header for an empty upstream response',
-  },
+  // RETIRED 2026-12-30 -- 'headed-empty-table': list_institutions says in words
+  // that nothing matched, like every other tool.
 ];

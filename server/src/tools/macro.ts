@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
+import { resolveSecurity, securityLine } from "../security.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { pagingOf, pagingLines, windowLine, planLimitOf, dec, fmtIntExact } from "../paging.js";
 import { FTD_OUTPUT, TREASURY_YIELDS_OUTPUT, FED_RATES_OUTPUT, ECONOMIC_OUTPUT, STRESS_OUTPUT } from "../output-schemas.js";
@@ -293,7 +294,11 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       ...PAGE_SCHEMA,
     },
     async ({ ticker, days, page, limit }) => {
-      const t = ticker.toUpperCase();
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
+      // SEC's fails file spells a share class without a separator (BRKB).
+      const t = security.bare;
       const env = asEnvelope<FtdRow[]>(
         await koFetch<unknown>(
           config,
@@ -306,6 +311,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       const paging = pagingOf(env.meta, { page, limit, returned: rows.length });
       const structured = {
         ticker: t,
+        company: security.company,
         measure: "outstanding_fail_balance" as const,
         rows: rows.map((r) => ({
           settlement_date: r.settlement_date || r.date || null,
@@ -319,13 +325,14 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
 
       if (rows.length === 0) {
         return {
-          content: [{ type: "text", text: `No FTD data found for ${t}.` }],
+          content: [{ type: "text", text: `No FTD data found for ${t}.\n${securityLine(security)}` }],
           structuredContent: structured,
         };
       }
 
       const lines: string[] = [
         `## SEC Failures-to-Deliver — ${t}`,
+        securityLine(security),
         "*Quantity = outstanding fail balance on that settlement date (not new fails that day); do not sum across dates.*",
       ];
       const w = windowLine(env.meta);
