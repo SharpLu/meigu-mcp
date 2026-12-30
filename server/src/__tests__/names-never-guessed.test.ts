@@ -23,6 +23,9 @@ import { registerInsiderTools } from "../tools/insiders.js";
 import { registerCongressTools } from "../tools/congress.js";
 import { registerSearchTool } from "../tools/search.js";
 import { hasWholeWords, isPerson } from "../person-match.js";
+import { holdSiteNames } from "../site-names.js";
+import { forgetRegistered } from "../resolve.js";
+import { SAVED_NAMES } from "./setup-site-names.js";
 
 const mock = vi.mocked(koFetch);
 const config = { baseUrl: "https://api.meigu.io", apiKey: "" };
@@ -48,17 +51,17 @@ async function call(name: string, args: Record<string, unknown>) {
   }
 }
 
-beforeEach(() => { mock.mockReset(); }); // braces: a returned mock would be CALLED as the cleanup
+beforeEach(() => { mock.mockReset(); forgetRegistered(); }); // braces: a returned mock would be CALLED as the cleanup
 
 const HOLDING = { cik: "1709323", quarter_date: "2026-09-30", ticker: "GOOG", name_of_issuer: "ALPHABET INC", shares_held: "4994600", holding_value: "1710354626", portfolio_weight_pct: 45.23, action: "UNCHANGED", share_change: "0" };
 
 describe("institutions", () => {
   it("李录: the answer names the filer, the CIK and the quarter", async () => {
-    upstream(() => ({ data: [HOLDING], meta: { entity_grain: "filer", requested_cik: "1709323" } }));
+    upstream((p) => (p === "/api/v1/institutions" ? [{ cik: "1709323", name: "Himalaya Capital Management LLC", is_current_filer: true }] : { data: [HOLDING], meta: { entity_grain: "filer", requested_cik: "1709323" } }));
     const r = await call("get_institution_holdings", { institution: "李录" });
-    expect(paths()).toEqual(["/api/v1/holdings/1709323"]);
-    expect(r.text).toContain("**Filer:** Himalaya Capital -- Li Lu (李录) -- CIK 1709323 -- 13F quarter 2026-09-30");
-    expect(r.sc).toMatchObject({ status: "answered", filer: { cik: "1709323", name: "Himalaya Capital" }, candidates: [], quarter_date: "2026-09-30" });
+    expect(paths()).toEqual(["/api/v1/institutions", "/api/v1/holdings/1709323"]);
+    expect(r.text).toContain("**Filer:** Himalaya Capital Management LLC -- Li Lu (李录) -- CIK 1709323 -- 13F quarter 2026-09-30");
+    expect(r.sc).toMatchObject({ status: "answered", filer: { cik: "1709323", name: "Himalaya Capital Management LLC" }, candidates: [], quarter_date: "2026-09-30" });
   });
 
   it("an inexact name: candidates with CIK, quarter and size, and the holdings route is never called", async () => {
@@ -71,6 +74,13 @@ describe("institutions", () => {
       expect(r.sc).toMatchObject({ status: "choose", filer: null, [rows]: null, candidates: [{ cik: "1505817", name: "Fiera Capital Corp", latest_quarter: "2026-09-30", portfolio_value: "40000000000" }] });
       expect(paths()).toEqual(["/api/v1/institutions", "/api/v1/search"]);
     }
+  });
+
+  it("a CIK nobody files under is not found, not an empty portfolio", async () => {
+    upstream((p) => (p === "/api/v1/institutions" ? [] : { data: [], meta: {} }));
+    const r = await call("get_institution_holdings", { institution: "9999999999" });
+    expect(r.sc).toMatchObject({ status: "not_found", rows: null });
+    expect(r.text).toMatch(/^NOT ANSWERED/);
   });
 
   it("list_institutions states the exact match apart from the similar rows, and an empty list in words", async () => {
@@ -139,6 +149,15 @@ describe("members of Congress", () => {
 
 const PRICE = { data: [{ date: "2026-12-29", open: 1, high: 1, low: 1, close: 1, volume: 1 }], meta: {} };
 const stocks = (rows: unknown[]) => (p: string) => (p === "/api/v1/search" ? { stocks: rows } : PRICE);
+const NO_PRICE = { data: [], meta: {} };
+/** `trading`: the symbols that have prices this month. The probe asks without the envelope, for one row. */
+const market = (rows: unknown[], trading: string[] = []) => (p: string, q: Record<string, unknown>) => {
+  if (p === "/api/v1/search") return { stocks: rows };
+  const traded = trading.includes(p.split("/").pop()!);
+  if (q.per_page === 1 && q.days === 30) return traded ? PRICE.data : [];
+  return traded ? PRICE : NO_PRICE;
+};
+const STOCK_TOOLS = ["get_stock_price", "get_stock_profile", "get_stock_holders", "get_stock_activity", "get_stock_financials", "get_insider_trades", "get_form144_notices", "get_ftd_data"];
 
 describe("tickers", () => {
   it.each([
@@ -173,26 +192,109 @@ describe("tickers", () => {
     // As the API answered on 2026-12-30: the old symbol is still a row, with 13F data that stops in 2024.
     ["FORD", [{ ticker: "FWDI", name: "Forward Industries, Inc.", former_ticker: "FORD" }, { ticker: "FORD", name: "FORWARD INDUSTRIES INC" }, { ticker: "F", name: "FORD MOTOR CO" }], ["FWDI", "| **F** | FORD MOTOR CO"]],
     ["Costco", [{ ticker: "COST", name: "COSTCO WHOLESALE CORP /NEW" }], ["| **COST** | COSTCO WHOLESALE CORP /NEW |"]],
-    ["Ford", [{ ticker: "FORD", name: "Somebody Else" }, { ticker: "F", name: "Ford Inc" }], ["has this symbol", "has this name"]],
     ["General", [{ ticker: "GE", name: "General Electric" }, { ticker: "GM", name: "General Motors" }], ["GE", "GM"]],
     ["不存在的公司", [], ["not a ticker symbol"]],
   ];
   it.each(refused)("%s is refused with who it could be", async (ticker, rows, want) => {
-    upstream(stocks(rows));
-    for (const tool of ["get_stock_price", "get_stock_profile", "get_stock_holders", "get_stock_activity", "get_stock_financials", "get_insider_trades", "get_form144_notices", "get_ftd_data"]) {
+    upstream(market(rows));
+    for (const tool of STOCK_TOOLS) {
       mock.mockClear();
       const r = await call(tool, { ticker });
       expect(r.isError, tool).toBe(true);
       expect(r.text, tool).toMatch(/^NOT ANSWERED/);
       for (const w of want) expect(r.text, tool).toContain(w);
-      expect(paths().filter((p) => p !== "/api/v1/search"), tool).toEqual([]);
+      expect(mock.mock.calls.filter((c) => c[1] !== "/api/v1/search" && !(c[1].startsWith("/api/v1/stock-price/") && c[2]?.days === 30)), tool).toEqual([]);
     }
+  });
+
+  // Rows as api.meigu.io answered on 2026-12-30.
+  const TEAM = [{ ticker: "TEAM", name: "Atlassian Corp" }, { ticker: "TISI", name: "TEAM INC" }];
+  it.each([
+    ["TEAM", TEAM, "**Security:** TEAM -- Atlassian Corp. **Check:** TEAM INC has the symbol TISI and is also called \"TEAM\""],
+    ["team", TEAM, "**Security:** TEAM -- Atlassian Corp"],
+    ["FOX", [{ ticker: "FOX", name: "Fox Corp" }, { ticker: "FOXA", name: "Fox Corp" }], "**Security:** FOX -- Fox Corp. **Check:** Fox Corp has the symbol FOXA"],
+    ["ICON", [{ ticker: "ICON", name: "Icon Energy Corp" }, { ticker: "ICLR", name: "ICON PLC" }], "**Security:** ICON -- Icon Energy Corp. **Check:** ICON PLC has the symbol ICLR"],
+  ])("a symbol that exists always answers, whoever else has that name: %s", async (ticker, rows, line) => {
+    upstream(market(rows, [ticker.toUpperCase()]));
+    const r = await call("get_stock_price", { ticker });
+    expect(r.isError).toBe(false);
+    expect(r.text).toContain(line);
+    for (const tool of STOCK_TOOLS) expect((await call(tool, { ticker })).text, tool).not.toMatch(/^NOT ANSWERED/);
+  });
+
+  it("every symbol a refusal offers is answered when it is asked for", async () => {
+    const rows = [{ ticker: "GE", name: "General Inc" }, { ticker: "GM", name: "General Corp" }];
+    upstream(market(rows, ["GE", "GM"]));
+    expect((await call("get_stock_price", { ticker: "General" })).text).toMatch(/^NOT ANSWERED/);
+    for (const { ticker } of rows) expect((await call("get_stock_price", { ticker })).isError).toBe(false);
+  });
+
+  it("an ETF without a company row wins over a company of that name while it trades; else the name is meant", async () => {
+    const rows = [{ ticker: "CPA", name: "Copa Holdings" }, { ticker: "COPX", name: "COPA INC" }];
+    upstream(market(rows, ["COPA", "COPX"]));
+    expect((await call("get_stock_price", { ticker: "COPA" })).text).toContain('**Security:** COPA -- company name not on file at meigu.io; check that this symbol is the security you mean. **Check:** COPA INC has the symbol COPX');
+    upstream(market(rows, ["COPX"]));
+    expect((await call("get_stock_price", { ticker: "COPA" })).text).toContain('**Security:** COPX -- COPA INC (asked as "COPA")');
+  });
+
+  it("a symbol the search calls another one's former symbol is answered while it trades", async () => {
+    upstream(market([{ ticker: "FITB", name: "FIFTH THIRD BANCORP", former_ticker: "FITBI" }, { ticker: "FITBI", name: "FIFTH THIRD BANCORP" }], ["FITBI"]));
+    const r = await call("get_stock_price", { ticker: "FITBI" });
+    expect(r.text).toContain("**Security:** FITBI -- FIFTH THIRD BANCORP. **Check:** FIFTH THIRD BANCORP is listed under FITB too");
+  });
+
+  it.each(["TEAM", "ICON", "Apple Computer"])("the symbol lookup is down: %s is not answered with the company left over", async (ticker) => {
+    holdSiteNames({ ...SAVED_NAMES, tickers: [{ t: "TISI", name: "Team", issuer: "Team" }, { t: "ICLR", name: "Icon", issuer: "Icon" }] });
+    upstream(() => { throw new KoApiError("down", 503, null, null); });
+    for (const tool of STOCK_TOOLS) {
+      const r = await call(tool, { ticker });
+      expect(r.isError, tool).toBe(true);
+      expect(r.text, tool).toContain("could not be looked up just now");
+      expect(r.text, tool).not.toMatch(/TISI|ICLR/);
+    }
+  });
+
+  it("the price check is down: a name in capitals is not settled either; the caller's own limit keeps its message", async () => {
+    const failing = (status: number) => upstream((p) => { if (p === "/api/v1/search") return { stocks: [{ ticker: "COPX", name: "COPA INC" }] }; throw new KoApiError("limit reached", status, null, null); });
+    failing(503);
+    expect((await call("get_stock_price", { ticker: "COPA" })).text).toContain("could not be looked up just now");
+    failing(429);
+    expect((await call("get_stock_price", { ticker: "COPA" })).text).toContain("limit reached");
+  });
+
+  it("the site's list is down: a company name gets its candidate, a symbol is answered", async () => {
+    holdSiteNames(null);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    try {
+      upstream(market([{ ticker: "SNOW", name: "Snowflake Inc." }], ["SNOW"]));
+      const r = await call("get_stock_price", { ticker: "Snowflake" });
+      expect(r.text).toMatch(/^NOT ANSWERED/);
+      expect(r.text).toContain("| **SNOW** | Snowflake Inc. | has this name; not every list could be checked just now |");
+      expect((await call("get_stock_price", { ticker: "SNOW" })).isError).toBe(false);
+      expect((await call("get_stock_price", { ticker: "英伟达" })).text).toContain("could not be looked up just now");
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("F is looked up in the stock list (the search answers nothing below two letters), BRKA under its hyphen", async () => {
+    upstream((p) => (p === "/api/v1/stocks" ? [{ ticker: "F", company_name: "Ford Motor Co" }, { ticker: "FCX", company_name: "Freeport" }] : p === "/api/v1/search" ? { stocks: [{ ticker: "BRK-A", name: "BERKSHIRE HATHAWAY INC" }] } : PRICE));
+    expect((await call("get_stock_price", { ticker: "F" })).text).toContain("**Security:** F -- Ford Motor Co");
+    holdSiteNames({ ...SAVED_NAMES, tickers: [] });
+    mock.mockClear();
+    expect((await call("get_stock_price", { ticker: "BRKA" })).text).toContain("**Security:** BRK-A -- BERKSHIRE HATHAWAY INC");
+    expect(mock.mock.calls[0][2]).toMatchObject({ q: "BRK-A" });
+  });
+
+  it.each([["$NVDA", "NVDA"], ["ＮＶＤＡ", "NVDA"], ["NASDAQ:NVDA", "NVDA"], ["NYSE: nvda", "NVDA"], ["brk b", "BRK-B"], ["英伟达公司", "NVDA"]])("%s is %s", async (ticker, want) => {
+    upstream(market([], ["NVDA", "BRK.B"]));
+    expect((await call("get_stock_price", { ticker })).text).toContain(`**Security:** ${want} -- `);
   });
 
   it("a symbol with no company on file is answered and says so; a full company name resolves", async () => {
     upstream(stocks([]));
     expect((await call("get_stock_price", { ticker: "FB" })).text).toContain("company name not on file at meigu.io");
-    upstream(stocks([{ ticker: "SNOW", name: "Snowflake Inc." }]));
+    upstream(stocks([{ ticker: "BF-B", name: "" }]));
+    expect((await call("get_stock_price", { ticker: "BF.B" })).text).toContain("**Security:** BF-B -- company name not on file at meigu.io");
+    upstream(market([{ ticker: "SNOW", name: "Snowflake Inc." }], ["SNOW"]));
     expect((await call("get_stock_price", { ticker: "Snowflake" })).text).toContain("**Security:** SNOW -- Snowflake Inc.");
   });
 });

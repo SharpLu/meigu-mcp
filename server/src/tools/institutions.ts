@@ -168,6 +168,11 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
       const holdings = Array.isArray(env.data) ? env.data : [];
       const meta = env.meta;
       const paging = pagingOf(meta, { page, limit, returned: holdings.length });
+      if (holdings.length === 0 && page === 1 && !tickerFilter && filer.name === null && filer.person === null) {
+        // Digits nobody files under: an empty portfolio would read as "holds nothing".
+        const none: Resolution = { kind: "none", siteListRead: true };
+        return { content: [{ type: "text", text: notResolvedText(institution, none) }], structuredContent: unanswered(institution, none, ticker) };
+      }
 
       // ── entity grain ──
       const ciks = [...new Set(holdings.map((h) => String(h.cik ?? "")).filter(Boolean))];

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:50896",
+    "source": "http://127.0.0.1:55082",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -33,11 +33,11 @@
               "cik": "string",
               "filer": {
                 "cik": "string",
-                "latest_quarter": "null",
+                "latest_quarter": "string",
                 "name": "string",
                 "person": "string",
-                "portfolio_value": "null",
-                "reporting_now": "null"
+                "portfolio_value": "string",
+                "reporting_now": "boolean"
               },
               "institution": {
                 "latest_quarter": "string",
@@ -81,7 +81,7 @@
           {
             "lines": [
               "H2 Brevan Howard Capital Management LP — Spot Crypto-ETF Holdings",
-              "TEXT **Filer:** Brevan Howard Capital -- Alan Howard (艾伦·霍华德) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "TEXT **Filer:** Brevan Howard Capital Management LP -- Alan Howard (艾伦·霍华德) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "TEXT **Total crypto-ETF USD:** <MONEY> (QoQ <MONEY>)",
               "TEXT **Rank:** <VAL> of <VAL> holders · **Portfolio weight:** <PCT>",
               "BLANK",

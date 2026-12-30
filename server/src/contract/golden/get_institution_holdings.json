@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:55022",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -35,11 +35,11 @@
               "family": "null",
               "filer": {
                 "cik": "string",
-                "latest_quarter": "null",
+                "latest_quarter": "string",
                 "name": "string",
                 "person": "string",
-                "portfolio_value": "null",
-                "reporting_now": "null"
+                "portfolio_value": "string",
+                "reporting_now": "boolean"
               },
               "paging": {
                 "continuation": "string",
@@ -109,7 +109,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT **Filer:** Berkshire Hathaway -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "TEXT **Filer:** Berkshire Hathaway Inc -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
@@ -236,11 +236,11 @@
               "family": "null",
               "filer": {
                 "cik": "string",
-                "latest_quarter": "null",
+                "latest_quarter": "string",
                 "name": "string",
                 "person": "string",
-                "portfolio_value": "null",
-                "reporting_now": "null"
+                "portfolio_value": "string",
+                "reporting_now": "boolean"
               },
               "paging": {
                 "continuation": "string",
@@ -314,7 +314,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT **Filer:** Himalaya Capital -- Li Lu (李录) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "TEXT **Filer:** Himalaya Capital Management LLC -- Li Lu (李录) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
@@ -461,11 +461,11 @@
               "family": "null",
               "filer": {
                 "cik": "string",
-                "latest_quarter": "null",
+                "latest_quarter": "string",
                 "name": "string",
                 "person": "string",
-                "portfolio_value": "null",
-                "reporting_now": "null"
+                "portfolio_value": "string",
+                "reporting_now": "boolean"
               },
               "paging": {
                 "continuation": "string",
@@ -535,7 +535,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT **Filer:** Berkshire Hathaway -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "TEXT **Filer:** Berkshire Hathaway Inc -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",

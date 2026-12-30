@@ -5,12 +5,15 @@
  * was taken, whatever it was. That search is a similarity search ordered by
  * size, so "Li Lu" (Himalaya Capital) came back as Fiera Capital, whose CFO is
  * "Lucas Emilio Pontillo", and its portfolio was returned as his. The rule now:
- *   - a CIK, or a name that IS a filer's name / a known manager's name, resolves;
+ *   - a CIK, or a name that IS a filer's registered name / a known manager's name, resolves;
+ *   - the short firm name the site prints resolves only when no other reporting filer has it in its name;
+ *   - a name is "the only one" only when every list it was looked up in could be read;
  *   - anything else returns candidates and NO holdings.
  */
 import { koFetch, type KoConfig } from "./ko-fetch.js";
 import { fmtMoney } from "./format.js";
-import { loadSiteNames, nameKey, personLabel, siteInvestors, hasHan, type SiteNames } from "./site-names.js";
+import { loadSiteNames, nameKey, personLabel, siteInvestors, hasHan, searchWords, siteInvestorsByFirm, type SiteNames } from "./site-names.js";
+import { hasWholeWords } from "./person-match.js";
 
 interface InstRow {
   cik: string;
@@ -44,6 +47,12 @@ export type Resolution =
   | { kind: "match"; filer: Filer; note: string }
   | { kind: "candidates"; candidates: Filer[]; siteListRead: boolean }
   | { kind: "none"; siteListRead: boolean };
+
+/** Registered names by CIK, kept as long as the site's list: a name asked for twice costs one request. */
+const registered = new Map<string, { at: number; filer: Filer }>();
+const REGISTERED_MS = 10 * 60_000;
+/** Tests only. */
+export const forgetRegistered = (): void => registered.clear();
 
 /** A page of the keyless plan; an exact name can sit below larger, merely similar ones. */
 const LOOKUP_ROWS = 25;
@@ -82,19 +91,32 @@ async function lookup(config: KoConfig, search: string, limit = LOOKUP_ROWS): Pr
 const rowOfCik = async (config: KoConfig, cik: string) =>
   (await lookup(config, cik)).find((r) => bareCik(String(r.cik)) === cik);
 
+/** Who files under this CIK: the registered name, with the person as the site writes it. */
 async function byCik(config: KoConfig, site: SiteNames | null, cik: string): Promise<Filer> {
   const listed = site?.investors.find((g) => g.cik === cik);
-  if (listed) return { cik, name: listed.firmEn || listed.firm, person: personLabel(listed), quarter: null, value: null, current: null };
-  const row = await rowOfCik(config, cik);
-  return row ? filerOf(row) : { cik, name: null, person: null, quarter: null, value: null, current: null };
+  const person = listed ? personLabel(listed) : null;
+  const held = registered.get(cik);
+  if (held && Date.now() - held.at < REGISTERED_MS) return { ...held.filer, person: person ?? held.filer.person };
+  let row: InstRow | undefined;
+  try {
+    row = await rowOfCik(config, cik);
+  } catch (e) {
+    // The CIK is settled already; without the registered name the site's short one has to do.
+    if (!listed) throw e;
+  }
+  if (row) {
+    if (registered.size >= 500) registered.clear();
+    registered.set(cik, { at: Date.now(), filer: filerOf(row) });
+    return { ...filerOf(row), person: person ?? (row.founder_name || null) };
+  }
+  return { cik, name: listed ? listed.firmEn || listed.firm : null, person, quarter: null, value: null, current: null };
 }
 
 /** Candidates carry their latest quarter and size, which the site's list does not hold. */
 async function withFigures(config: KoConfig, site: SiteNames | null, ciks: string[]): Promise<Filer[]> {
   const out: Filer[] = [];
   for (const cik of ciks.slice(0, MAX_CANDIDATES)) {
-    const row = await rowOfCik(config, cik);
-    out.push(row ? filerOf(row) : await byCik(config, site, cik));
+    out.push(await byCik(config, site, cik));
   }
   return out;
 }
@@ -128,18 +150,34 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
     return { kind: "candidates", candidates: await withFigures(config, site, listed.map((g) => g.cik)), siteListRead };
   }
 
-  // 2. A full slug ends in the CIK. The name in front of it has to agree.
+  // 2. The firm as the site prints it, often shortened. It is that firm only if no
+  //    other filer that still reports has the same words in its name.
+  const firms = siteInvestorsByFirm(site, raw);
+  if (firms.length > 0) {
+    const listedCiks = new Set(firms.map((g) => g.cik));
+    const others = (await lookup(config, searchWords(raw)))
+      .filter((r) => r.is_current_filer !== false && !listedCiks.has(bareCik(String(r.cik))) && hasWholeWords(r.name ?? "", raw))
+      .map(filerOf);
+    const own = await withFigures(config, site, [...listedCiks]);
+    const isRegisteredName = nameKey(own[0].name ?? "") === key && !others.some((f) => nameKey(f.name ?? "") === key);
+    if (own.length === 1 && (others.length === 0 || isRegisteredName)) return { kind: "match", filer: own[0], note: "" };
+    return { kind: "candidates", candidates: [...own, ...others].slice(0, MAX_CANDIDATES), siteListRead };
+  }
+
+  // 3. A full slug ends in the CIK. The name in front of it has to agree.
   const tail = /^[a-z0-9]+(?:-[a-z0-9]+)*-(\d{4,10})$/.exec(raw)?.[1];
   if (tail) {
     const row = (await lookup(config, tail)).find((r) => String(r.cik) === tail);
     if (row && [row.slug, row.family_slug].includes(raw)) return { kind: "match", filer: filerOf(row), note: "" };
   }
 
-  // 3. The filer's registered name, or the name of the person who runs it.
-  const rows = await lookup(config, tail ? raw.slice(0, -tail.length - 1).replace(/-/g, " ") : /\s/.test(raw) ? raw : raw.replace(/-/g, " "));
+  // 4. The filer's registered name, or the name of the person who runs it.
+  const rows = await lookup(config, tail ? raw.slice(0, -tail.length - 1).replace(/-/g, " ") : searchWords(raw));
   const byName = rows.filter((r) => nameKey(r.name ?? "") === key);
   const exact = byName.length > 0 ? byName : rows.filter((r) => nameKey(r.founder_name ?? "") === key);
   const reporting = exact.filter((r) => r.is_current_filer !== false);
+  // Found, but the site's list was not checked, and it may hold somebody else of this name.
+  if (!siteListRead && exact.length > 0) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
   if (reporting.length === 1) {
     const stopped = exact.filter((r) => r !== reporting[0]);
     return {
@@ -160,7 +198,7 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
   }
   if (exact.length > 1) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
 
-  // 4. A manager the API lists by name (a person slug marks a reviewed entry; an
+  // 5. A manager the API lists by name (a person slug marks a reviewed entry; an
   //    officer who merely has that name does not count). Reached when the site's
   //    list could not be read, or for a manager it does not carry.
   if (!hasHan(raw)) {
@@ -171,7 +209,7 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
     if (people.length > 0) {
       const filers = await withFigures(config, site, people.map((r) => String(r.cik)));
       const live = filers.filter((f) => f.current !== false);
-      if (live.length === 1) return { kind: "match", filer: live[0], note: "" };
+      if (live.length === 1 && siteListRead) return { kind: "match", filer: live[0], note: "" };
       return { kind: "candidates", candidates: live.length ? live : filers, siteListRead };
     }
   }
@@ -211,7 +249,7 @@ export function oldStockQuarterLine(quarter: string | null, now = Date.now()): s
 export function notResolvedText(input: string, r: Exclude<Resolution, { kind: "match" }>): string {
   const unread = r.siteListRead
     ? ""
-    : " meigu.io's list of well-known investors could not be read just now, so Chinese names and other names from it were not checked; a CIK works.";
+    : " meigu.io's list of well-known investors could not be read just now, so a name cannot be settled now; a CIK works.";
   if (r.kind === "none") {
     return `NOT ANSWERED: no institution found matching "${input}".${unread} No holdings are returned. Use list_institutions or search to find the CIK.`;
   }
