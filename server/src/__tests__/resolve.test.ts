@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { parseCik, resolveInstitution, forgetRegistered, notResolvedText, filerLine, oldQuarterLine, type Resolution } from "../resolve.js";
+import { parseCik, resolveInstitution, resolutionOut, forgetRegistered, notResolvedText, filerLine, oldQuarterLine, type Resolution } from "../resolve.js";
 import { holdSiteNames, nameKey, loadSiteNames, readSiteNames, searchWords, SITE_NAMES_URL } from "../site-names.js";
 import { KoApiError, KoTimeoutError } from "../ko-fetch.js";
 import { SAVED_NAMES } from "./setup-site-names.js";
@@ -140,6 +140,50 @@ describe("a registered name with its punctuation and legal form", () => {
   it("two filers of that name are both offered", async () => {
     upstream([{ cik: "1", name: "ACME CAPITAL LLC", is_current_filer: true }, { cik: "2", name: "Acme Capital, Inc.", is_current_filer: true }]);
     expect(ciksOf(await resolveInstitution(config, "Acme Capital Inc."))).toEqual(["1", "2"]);
+  });
+});
+
+describe("the API's founder_name never says who runs a filer", () => {
+  // As api.meigu.io had them on 2026-12-30.
+  const ROWS = [
+    { cik: "19617", name: "JPMORGAN CHASE & CO", founder_name: "Aaron Burr", is_current_filer: true },
+    { cik: "886982", name: "GOLDMAN SACHS GROUP INC", founder_name: "Marcus Goldman", is_current_filer: true },
+    { cik: "102909", name: "VANGUARD GROUP INC", founder_name: "John Bogle", is_current_filer: true },
+  ];
+  const directory = () => fetchMock.mockImplementation(async (url: string) => {
+    const q = (new URL(String(url)).searchParams.get("search") ?? "").toLowerCase();
+    return ok(String(url).includes("/institutions?") ? ROWS.filter((r) => [r.cik, r.name, r.founder_name].some((x) => x.toLowerCase().includes(q))) : {});
+  });
+
+  it.each([["JPMorgan Chase & Co.", ROWS[0]], ["Goldman Sachs Group Inc.", ROWS[1]], ["Vanguard Group", ROWS[2]], ["19617", ROWS[0]]])("%s is answered without a person", async (typed, row) => {
+    directory();
+    const r = await resolveInstitution(config, typed);
+    if (r.kind !== "match") throw new Error(r.kind);
+    expect(filerLine(r.filer, "2026-09-30")).toBe(`**Filer:** ${row.name} -- CIK ${row.cik} -- 13F quarter 2026-09-30`);
+    expect(JSON.stringify(resolutionOut(r))).not.toContain(row.founder_name);
+  });
+
+  it.each([["Aaron Burr", "19617"], ["Marcus Goldman", "886982"], ["John Bogle", "102909"]])("%s gets a candidate, no answer", async (typed, cik) => {
+    directory();
+    const r = await resolveInstitution(config, typed);
+    if (r.kind !== "candidates") throw new Error(r.kind);
+    expect(ciksOf(r)).toEqual([cik]);
+    expect(resolutionOut(r)).toMatchObject({ status: "choose", filer: null, candidates: [{ cik, person: null }] });
+    const text = notResolvedText(typed, r);
+    expect(text).toContain("on record as a founder or officer, which does not say that the person runs them today or is alive");
+    expect(text).toContain("| Name | Investor on meigu.io | CIK |");
+    expect(text).not.toContain("Manager");
+  });
+
+  it("nor does a name only the API's search has on record", async () => {
+    fetchMock.mockImplementation(async (url: string) => ok(String(url).includes("/search?") ? { institutions: [{ cik: "102909", matched_person: { name: "John Bogle", slug: "john-bogle" } }] } : String(url).includes("search=102909") ? [ROWS[2]] : []));
+    expect(ciksOf(await resolveInstitution(config, "John Bogle"))).toEqual(["102909"]);
+  });
+
+  it("an investor on the site's list is still named", async () => {
+    upstream([{ cik: "1067983", name: "Berkshire Hathaway Inc", founder_name: "Oliver Chace", is_current_filer: true }]);
+    const r = await resolveInstitution(config, "Berkshire Hathaway Inc");
+    expect(r.kind === "match" && filerLine(r.filer, null)).toContain("Berkshire Hathaway Inc -- Warren Buffett (巴菲特) -- CIK 1067983");
   });
 });
 

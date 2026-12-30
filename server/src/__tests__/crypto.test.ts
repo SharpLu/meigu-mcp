@@ -104,7 +104,7 @@ describe("get_crypto_holder", () => {
     expect(mock.mock.calls[0][2]).toMatchObject({ search: "Point72 Asset Management" });
     expect(mock.mock.calls[1][1]).toBe("/api/v1/crypto/holder/1603466");
     expect(mock.mock.calls.map((c) => c[1])).not.toContain("/api/v1/crypto/holder/72");
-    expect(out).toContain("**Filer:** Point72 Asset Management, L.P. -- CIK 1603466");
+    expect(out).toContain("**Filer:** Point72 Asset Management, L.P. -- Steve Cohen (史蒂夫·科恩) -- CIK 1603466");
   });
 
   it("a slug is looked up by name (the holder route takes only a CIK), not stripped to its digits", async () => {

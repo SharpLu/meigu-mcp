@@ -35,7 +35,13 @@ export interface Filer {
   cik: string;
   /** null: meigu.io lists no filer under this CIK. */
   name: string | null;
+  /**
+   * The investor meigu.io's own list names for this CIK, else null. NOT the API's founder_name: that is Aaron Burr for
+   * JPMorgan and Marcus Goldman for Goldman Sachs, and beside a portfolio it reads as who runs it.
+   */
   person: string | null;
+  /** The API's founder_name, only to look somebody up by; never shown. */
+  founder?: string | null;
   /** Latest 13F quarter, when the lookup stated one. */
   quarter: string | null;
   value: string | null;
@@ -45,7 +51,8 @@ export interface Filer {
 
 export type Resolution =
   | { kind: "match"; filer: Filer; note: string }
-  | { kind: "candidates"; candidates: Filer[]; siteListRead: boolean }
+  /** onFile: the name is only on record as a founder or officer of these filers. */
+  | { kind: "candidates"; candidates: Filer[]; siteListRead: boolean; onFile?: boolean }
   | { kind: "none"; siteListRead: boolean };
 
 /** Registered names by CIK, kept as long as the site's list: a name asked for twice costs one request. */
@@ -73,10 +80,16 @@ export function parseCik(input: string): string | null {
 
 const bareCik = (cik: string): string => cik.replace(/^0+(?=\d)/, "");
 
-const filerOf = (r: InstRow): Filer => ({
+const personOf = (site: SiteNames | null, cik: string): string | null => {
+  const g = site?.investors.find((x) => x.cik === bareCik(cik));
+  return g ? personLabel(g) : null;
+};
+
+const filerOf = (site: SiteNames | null, r: InstRow): Filer => ({
   cik: String(r.cik),
   name: r.name || null,
-  person: r.founder_name || null,
+  person: personOf(site, String(r.cik)),
+  founder: r.founder_name || null,
   quarter: r.quarter_date || null,
   value: r.portfolio_value === null || r.portfolio_value === undefined ? null : String(r.portfolio_value),
   current: r.is_current_filer ?? null,
@@ -94,9 +107,9 @@ const rowOfCik = async (config: KoConfig, cik: string) =>
 /** Who files under this CIK: the registered name, with the person as the site writes it. */
 async function byCik(config: KoConfig, site: SiteNames | null, cik: string): Promise<Filer> {
   const listed = site?.investors.find((g) => g.cik === cik);
-  const person = listed ? personLabel(listed) : null;
+  const person = personOf(site, cik);
   const held = registered.get(cik);
-  if (held && Date.now() - held.at < REGISTERED_MS) return { ...held.filer, person: person ?? held.filer.person };
+  if (held && Date.now() - held.at < REGISTERED_MS) return { ...held.filer, person };
   let row: InstRow | undefined;
   try {
     row = await rowOfCik(config, cik);
@@ -106,8 +119,9 @@ async function byCik(config: KoConfig, site: SiteNames | null, cik: string): Pro
   }
   if (row) {
     if (registered.size >= 500) registered.clear();
-    registered.set(cik, { at: Date.now(), filer: filerOf(row) });
-    return { ...filerOf(row), person: person ?? (row.founder_name || null) };
+    const filer = filerOf(site, row);
+    registered.set(cik, { at: Date.now(), filer });
+    return filer;
   }
   return { cik, name: listed ? listed.firmEn || listed.firm : null, person, quarter: null, value: null, current: null };
 }
@@ -136,7 +150,7 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
   const cik = parseCik(raw);
   if (cik) {
     const filer = await byCik(config, site, bareCik(cik));
-    const now = filer.current === false && filer.person ? siteInvestors(site, filer.person).filter((g) => g.cik !== filer.cik) : [];
+    const now = filer.current === false && filer.founder ? siteInvestors(site, filer.founder).filter((g) => g.cik !== filer.cik) : [];
     const note = now.map((g) => `*${personLabel(g)} reports under another CIK now: ${g.firmEn || g.firm}, CIK ${g.cik}.*`).join("\n");
     return { kind: "match", filer, note };
   }
@@ -157,7 +171,7 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
     const listedCiks = new Set(firms.map((g) => g.cik));
     const others = (await lookup(config, searchWords(raw)))
       .filter((r) => r.is_current_filer !== false && !listedCiks.has(bareCik(String(r.cik))) && hasWholeWords(r.name ?? "", raw))
-      .map(filerOf);
+      .map((r) => filerOf(site, r));
     const own = await withFigures(config, site, [...listedCiks]);
     const isRegisteredName = nameKey(own[0].name ?? "") === key && !others.some((f) => nameKey(f.name ?? "") === key);
     if (own.length === 1 && (others.length === 0 || isRegisteredName)) return { kind: "match", filer: own[0], note: "" };
@@ -168,52 +182,50 @@ export async function resolveInstitution(config: KoConfig, input: string): Promi
   const tail = /^[a-z0-9]+(?:-[a-z0-9]+)*-(\d{4,10})$/.exec(raw)?.[1];
   if (tail) {
     const row = (await lookup(config, tail)).find((r) => String(r.cik) === tail);
-    if (row && [row.slug, row.family_slug].includes(raw)) return { kind: "match", filer: filerOf(row), note: "" };
+    if (row && [row.slug, row.family_slug].includes(raw)) return { kind: "match", filer: filerOf(site, row), note: "" };
   }
 
-  // 4. The filer's registered name, or the name of the person who runs it.
+  // 4. The filer's registered name.
   const rows = await lookup(config, tail ? raw.slice(0, -tail.length - 1).replace(/-/g, " ") : searchWords(raw));
-  const byName = rows.filter((r) => nameKey(r.name ?? "") === key);
-  const exact = byName.length > 0 ? byName : rows.filter((r) => nameKey(r.founder_name ?? "") === key);
+  const exact = rows.filter((r) => nameKey(r.name ?? "") === key);
   const reporting = exact.filter((r) => r.is_current_filer !== false);
   // Found, but the site's list was not checked, and it may hold somebody else of this name.
-  if (!siteListRead && exact.length > 0) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
+  if (!siteListRead && exact.length > 0) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map((r) => filerOf(site, r)), siteListRead };
   if (reporting.length === 1) {
     const stopped = exact.filter((r) => r !== reporting[0]);
     return {
       kind: "match",
-      filer: filerOf(reporting[0]),
+      filer: filerOf(site, reporting[0]),
       note: stopped.length
         ? `*${stopped.length} older filer${stopped.length === 1 ? "" : "s"} of the same name stopped reporting: ` +
           `${stopped.map((r) => `${r.name} (CIK ${r.cik}, last 13F ${r.quarter_date ?? "not stated"})`).join("; ")}.*`
         : "",
     };
   }
-  if (reporting.length > 1) return { kind: "candidates", candidates: reporting.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
+  if (reporting.length > 1) return { kind: "candidates", candidates: reporting.slice(0, MAX_CANDIDATES).map((r) => filerOf(site, r)), siteListRead };
   if (exact.length === 1) {
     // Only a filer that has stopped. If its manager reports under another CIK now, let the caller choose.
     const now = exact[0].founder_name ? siteInvestors(site, exact[0].founder_name) : [];
-    if (now.length === 0) return { kind: "match", filer: filerOf(exact[0]), note: "" };
-    return { kind: "candidates", candidates: [...(await withFigures(config, site, now.map((g) => g.cik))), filerOf(exact[0])], siteListRead };
+    if (now.length === 0) return { kind: "match", filer: filerOf(site, exact[0]), note: "" };
+    return { kind: "candidates", candidates: [...(await withFigures(config, site, now.map((g) => g.cik))), filerOf(site, exact[0])], siteListRead };
   }
-  if (exact.length > 1) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
+  if (exact.length > 1) return { kind: "candidates", candidates: exact.slice(0, MAX_CANDIDATES).map((r) => filerOf(site, r)), siteListRead };
 
-  // 5. A manager the API lists by name (a person slug marks a reviewed entry; an
-  //    officer who merely has that name does not count). Reached when the site's
-  //    list could not be read, or for a manager it does not carry.
-  if (!hasHan(raw)) {
+  // 5. A founder or officer on record in the API. Never an answer: the record does not say who runs the firm today, and
+  //    John Bogle and Aaron Burr are in it. An officer without a reviewed entry (no slug) is not even offered as one.
+  const onFile = rows.filter((r) => nameKey(r.founder_name ?? "") === key).map((r) => filerOf(site, r));
+  if (onFile.length === 0 && !hasHan(raw)) {
     const found = await koFetch<{ institutions?: SearchInst[] }>(config, "/api/v1/search", { q: raw, limit: 10 });
     const people = (Array.isArray(found?.institutions) ? found.institutions : []).filter(
       (r) => r.matched_person?.slug && nameKey(r.matched_person.name ?? "") === key,
     );
-    if (people.length > 0) {
-      const filers = await withFigures(config, site, people.map((r) => String(r.cik)));
-      const live = filers.filter((f) => f.current !== false);
-      if (live.length === 1 && siteListRead) return { kind: "match", filer: live[0], note: "" };
-      return { kind: "candidates", candidates: live.length ? live : filers, siteListRead };
-    }
+    onFile.push(...(await withFigures(config, site, people.map((r) => String(r.cik)))));
   }
-  if (rows.length > 0) return { kind: "candidates", candidates: rows.slice(0, MAX_CANDIDATES).map(filerOf), siteListRead };
+  if (onFile.length > 0) {
+    const live = onFile.filter((f) => f.current !== false);
+    return { kind: "candidates", candidates: (live.length ? live : onFile).slice(0, MAX_CANDIDATES), siteListRead, onFile: true };
+  }
+  if (rows.length > 0) return { kind: "candidates", candidates: rows.slice(0, MAX_CANDIDATES).map((r) => filerOf(site, r)), siteListRead };
   return { kind: "none", siteListRead };
 }
 
@@ -255,10 +267,12 @@ export function notResolvedText(input: string, r: Exclude<Resolution, { kind: "m
   }
   return [
     `NOT ANSWERED: "${input}" is not exactly the name of one 13F filer, so no holdings are returned.${unread}`,
-    "The names below are only similar, or share the name. Do not pick one for the user: ask which is meant, then call again with its CIK.",
+    (r.onFile
+      ? "The filers below have this name on record as a founder or officer, which does not say that the person runs them today or is alive. "
+      : "The names below are only similar, or share the name. ") + "Do not pick one for the user: ask which is meant, then call again with its CIK.",
     "",
-    "| Name | Manager | CIK | Latest 13F quarter | Portfolio value |",
-    "|------|---------|-----|--------------------|-----------------|",
+    "| Name | Investor on meigu.io | CIK | Latest 13F quarter | Portfolio value |",
+    "|------|----------------------|-----|--------------------|-----------------|",
     ...r.candidates.map(
       (c) => `| **${cell(c.name)}** | ${cell(c.person)} | ${c.cik} | ${c.quarter ?? "not stated"}${c.current === false ? " (stopped reporting)" : ""} | ${c.value === null ? "not stated" : fmtMoney(c.value)} |`,
     ),

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:55022",
+    "source": "http://127.0.0.1:50424",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -370,7 +370,7 @@
                   "cik": "string",
                   "latest_quarter": "string",
                   "name": "string",
-                  "person": "string",
+                  "person": "null",
                   "portfolio_value": "string",
                   "reporting_now": "boolean"
                 }
@@ -416,14 +416,14 @@
               "TEXT NOT ANSWERED: \"Citadel\" is not exactly the name of one <VAL> filer, so no holdings are returned.",
               "TEXT The names below are only similar, or share the name. Do not pick one for the user: ask which is meant, then call again with its CIK.",
               "BLANK",
-              "THEAD Name | Manager | CIK | Latest 13F quarter | Portfolio value",
+              "THEAD Name | Investor on meigu.io | CIK | Latest 13F quarter | Portfolio value",
               "TBODY"
             ],
             "tables": [
               {
                 "columns": [
                   "Name",
-                  "Manager",
+                  "Investor on meigu.io",
                   "CIK",
                   "Latest 13F quarter",
                   "Portfolio value"
