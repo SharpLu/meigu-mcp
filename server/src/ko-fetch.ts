@@ -252,7 +252,10 @@ export async function koFetch<T = unknown>(
     };
     const plan = res.status === 403 && (code === "PLAN_REQUIRED" || code === "SIGNIN_REQUIRED")
       ? planLimitExplanation(code, details)
-      : "";
+      : res.status === 429 && !config.apiKey
+        ? " Without an API key the hourly allowance is shared by everyone whose AI service calls from the same network address, so it can be used up by others. " +
+          "Nothing was looked up: do not report this as missing data. Try again later, or send the reader's own API key (Authorization: Bearer <your key>)."
+        : "";
     throw new KoApiError(
       `meigu.io API error (${res.status}): ${generic[res.status] ?? "Request failed"}${detail}${plan}`,
       res.status, code, details,
