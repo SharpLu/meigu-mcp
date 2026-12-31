@@ -13,10 +13,12 @@ vi.mock("../ko-fetch.js", async () => ({
 }));
 import { koFetch, KoApiError } from "../ko-fetch.js";
 import { noRows, pagingOf } from "../paging.js";
+import { registerEuTools } from "../tools/eu.js";
 import { registerFilingTools } from "../tools/filings.js";
 import { registerCongressTools } from "../tools/congress.js";
 import { registerCryptoTools } from "../tools/crypto.js";
 import { registerFinancialTools } from "../tools/financials.js";
+import { registerGovTools } from "../tools/gov.js";
 import { registerForm144Tools } from "../tools/form144.js";
 import { registerInsiderTools } from "../tools/insiders.js";
 import { registerInstitutionTools } from "../tools/institutions.js";
@@ -30,7 +32,7 @@ const config = { baseUrl: "https://api.meigu.io", apiKey: "" };
 async function call(name: string, args: Record<string, unknown>) {
   const server = new McpServer({ name: "t", version: "0" });
   for (const reg of [registerFilingTools, registerCongressTools, registerCryptoTools, registerFinancialTools, registerForm144Tools,
-    registerInsiderTools, registerInstitutionTools, registerMacroTools, registerSearchTool, registerStockTools]) reg(server, config);
+    registerInsiderTools, registerInstitutionTools, registerMacroTools, registerSearchTool, registerStockTools, registerEuTools, registerGovTools]) reg(server, config);
   const client = new Client({ name: "t", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -149,10 +151,31 @@ describe("no rows", () => {
     expect(r.text).toContain("not proof that none was filed");
   });
 
+  const LATE: Array<[string, Record<string, unknown>]> = [
+    ["get_eu_insider_dealings", { country: "se" }],
+    ["get_eu_major_holdings", { country: "se" }],
+    ["get_eu_short_positions", { country: "se" }],
+    ["get_eu_annual_reports", { country: "se" }],
+    ["list_institutions", { search: "berkshire" }],
+    ["list_insider_traders", { search: "cook" }],
+    ["get_congress_trades", {}],
+    ["get_economic_indicators", {}],
+    ["get_financial_stress", {}],
+  ];
+  it.each(LATE)("%s: a page past the end is not an empty answer", async (tool, args) => {
+    mock.mockResolvedValue({ data: [], meta: { total_count: 108, per_page: 25 } } as never);
+    const r = await call(tool, { ...args, page: 9, limit: 25 });
+    expect(r.isError).toBe(false);
+    expect(r.text).toContain("Page 9 is past the last row: 108 rows match");
+    expect(r.text).not.toMatch(/No row in|No insider trade found|rows on file|came back/);
+  });
+
   it("a page past the end says rows exist", () => {
     const p = (total: number | undefined) => pagingOf({ total_count: total } as never, { page: 9, limit: 50, returned: 0 });
     expect(noRows(p(208), "none")).toBe("Page 9 is past the last row: 208 rows match, use a lower page.");
     expect(noRows(p(undefined), "none")).toContain("says nothing about the pages before it");
     expect(noRows(null, "none")).toBe("none");
+    // rows were dropped from a page inside the list: it is not past the end
+    expect(noRows(pagingOf({ total_count: 500 } as never, { page: 2, limit: 50, returned: 0 }), "none")).toBe("Page 2 holds no rows. This says nothing about the pages before it.");
   });
 });

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:55814",
+    "source": "http://127.0.0.1:58298",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -198,7 +198,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (404): Not found: No financial data found for ZZZQQ. That is missing coverage, not proof that none was filed: funds have no such statements, and foreign companies that report on <VAL> or <VAL> often are not covered."
+              "TEXT meigu.io API error (404): Not found: No financial data found for ZZZQQ. That is missing coverage, not proof that none was filed: most ETFs and mutual funds file no <VAL> or <VAL> and foreign companies that report on <VAL> <VAL> or <VAL> often are not covered."
             ],
             "tables": []
           }

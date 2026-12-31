@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:55814",
+    "source": "http://127.0.0.1:58298",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -62,7 +62,7 @@
               "THEAD Filed | Form | Accession | Primary Document",
               "TBODY",
               "BLANK",
-              "TEXT *Searched: only SEC's list of this filer's recent filings (about the latest <VAL> Older ones are on <URL>*"
+              "TEXT *Searched: only SEC's list of this filer's recent filings (the latest <VAL> or so, or the last year if that is more). Older ones are on <URL>*"
             ],
             "tables": [
               {
@@ -128,7 +128,7 @@
               "BLANK",
               "TEXT Nothing on the list matches. That is not proof that no such filing exists.",
               "BLANK",
-              "TEXT *Searched: only SEC's list of this filer's recent filings (about the latest <VAL> the earliest filing on it is dated <DATE>. Older ones are on <URL>*"
+              "TEXT *Searched: only SEC's list of this filer's recent filings (the latest <VAL> or so, or the last year if that is more); the earliest filing on it is dated <DATE>. Older ones are on <URL>*"
             ],
             "tables": [
               {

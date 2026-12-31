@@ -8,7 +8,7 @@ import { STOCK_FINANCIALS_OUTPUT } from "../output-schemas.js";
 import { fmtMoney } from "../format.js";
 
 const NOT_COVERED =
-  "That is missing coverage, not proof that none was filed: funds have no such statements, and foreign companies that report on 20-F or 6-K often are not covered.";
+  "That is missing coverage, not proof that none was filed: most ETFs and mutual funds file no 10-K or 10-Q, and foreign companies that report on 20-F, 40-F or 6-K often are not covered.";
 
 export function registerFinancialTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------

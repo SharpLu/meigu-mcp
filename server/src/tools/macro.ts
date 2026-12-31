@@ -238,7 +238,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       };
 
       if (rows.length === 0) {
-        return { content: [{ type: "text", text: "No economic indicator rows came back. That is missing data, not a value of zero." }], structuredContent: econ };
+        return { content: [{ type: "text", text: noRows(econPaging, "No economic indicator rows came back. That is missing data, not a value of zero.") }], structuredContent: econ };
       }
 
       const lines: string[] = [
@@ -396,7 +396,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       };
 
       if (rows.length === 0) {
-        return { content: [{ type: "text", text: "No financial stress rows came back. That is missing data, not a value of zero." }], structuredContent: stress };
+        return { content: [{ type: "text", text: noRows(stress.paging, "No financial stress rows came back. That is missing data, not a value of zero.") }], structuredContent: stress };
       }
 
       const lines: string[] = [

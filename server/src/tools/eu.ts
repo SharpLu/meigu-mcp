@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool, type ToolResultLike } from "../tool-def.js";
 import { koFetch, asEnvelope, KoApiError, type KoConfig, type KoEnvelope, type KoMeta } from "../ko-fetch.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, bool } from "../paging.js";
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, bool } from "../paging.js";
 import {
   EU_MARKETS_OUTPUT, EU_INSIDER_DEALINGS_OUTPUT, EU_MAJOR_HOLDINGS_OUTPUT, EU_SHORT_POSITIONS_OUTPUT,
   EU_ANNUAL_REPORTS_OUTPUT, EU_ISSUER_OUTPUT,
@@ -475,15 +475,15 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
         const latest = str(m.latest_source_date);
         if (latest) lines.push(`*Latest source date in meigu.io: ${latest}.*`);
         if (issuer) lines.push(`*Issuer filter: \`${issuer}\` (matched through its LEI/ISIN/name closure in this market).*`);
+        const paging = pagingOf(m, { page, limit, returned: rows.length });
         const w = windowLine(m, rows.length > 0);
         if (w) lines.push(w);
         lines.push("");
         if (rows.length) {
           lines.push(...table(dataset, rows));
         } else {
-          lines.push(`No ${meta.label.toLowerCase()} rows on file${m.softwall ? " inside the open window" : ""} for this request. That is not proof that none was published.`);
+          lines.push(noRows(paging, `No ${meta.label.toLowerCase()} rows on file${m.softwall ? " inside the open window" : ""} for this request. That is not proof that none was published.`));
         }
-        const paging = pagingOf(m, { page, limit, returned: rows.length });
         lines.push(...pagingLines(paging));
         lines.push(...creditLines(cc, [rows]));
         return textResult(lines, {

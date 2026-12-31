@@ -305,10 +305,11 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
       if (loose.length > 0) {
         lines.push(`*"${search}" is only part of a longer word in these names, so they are other people: ${loose.join("; ")}.*`);
       }
+      const paging = pagingOf(env.meta, { page, limit, returned: traders.length });
       if (traders.length === 0) {
         lines.push(
           "",
-          `No insider trade found for${search ? ` "${search}"` : " this page"}. This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first).`,
+          noRows(paging, `No insider trade found${search ? ` for "${search}"` : ""}. This is not a statement that ${search ? "the person made none" : "none was made"}: the feed covers recent trades and matches names as filed (surname first).`),
         );
         if (candidates.length > 0) {
           lines.push(
@@ -329,7 +330,6 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         );
       }
 
-      const paging = pagingOf(env.meta, { page, limit, returned: traders.length });
       lines.push(...pagingLines(paging));
 
       return {

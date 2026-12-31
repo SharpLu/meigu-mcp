@@ -142,6 +142,10 @@ const PERSON_CANDIDATES = z.array(z.object({ name: z.string(), slug: Str, trades
   .describe("Set when the name is not exactly one member: nothing was answered, ask the user which one");
 
 // ── get_institution_holdings ────────────────────────────────────────────────
+const EXIT_STATUS = z
+  .enum(["listed", "none", "no_previous_quarter", "family_not_fully_listed", "not_read"])
+  .describe("listed / none = answered. no_previous_quarter = nothing to compare with; family_not_fully_listed = ask with entity='filer'; not_read = failed just now. The last three do NOT mean that nothing was sold out");
+
 export const INSTITUTION_HOLDINGS_OUTPUT = {
   requested: z.string().describe("The institution identifier the caller passed"),
   ...RESOLUTION,
@@ -187,6 +191,14 @@ export const INSTITUTION_HOLDINGS_OUTPUT = {
       reported_by_members: Int,
     }),
   ).nullable().describe("null = not answered (see status); [] = answered, and there are none"),
+  sold_out: z
+    .object({
+      status: EXIT_STATUS,
+      total: Int.describe("How many ended; more than rows when the list was cut; null = not known"),
+      rows: z.array(z.object({ ticker: Str, issuer: Str, quarter_date: Str, previous_shares: Dec, previous_value: Dec })).nullable(),
+    })
+    .nullable()
+    .describe("Positions in the previous 13F and not in this one: they are never in rows. null = not asked for on this page (page 2 on, a position still held, a history)"),
   paging: PAGING,
   plan_limit: PLAN_LIMIT,
 };
@@ -228,6 +240,14 @@ export const STOCK_HOLDERS_OUTPUT = {
       flags: z.array(z.string()).optional().describe("e.g. NO_BASELINE (no prior-quarter 13F in meigu.io), DEALER (market maker / dealer desk)"),
     }),
   ),
+  sold_out: z
+    .object({
+      status: EXIT_STATUS,
+      total: Int.describe("How many filers; more than rows when the list was cut"),
+      rows: z.array(z.object({ cik: Str, name: Str, share_change: Dec })).nullable(),
+    })
+    .nullable()
+    .describe("Filers that held the stock in their previous 13F and filed this quarter without it, biggest first: they are never in rows or in total_institutions. null = not asked for (page 2 on)"),
   paging: PAGING,
   plan_limit: PLAN_LIMIT,
 };
@@ -492,7 +512,7 @@ export const FORM144_OUTPUT = {
 export const FILINGS_LIST_OUTPUT = {
   cik: z.string(),
   filters: z.object({ form_type: Str, from: Str, to: Str }),
-  searched: z.literal("sec_recent_filings_list").describe("SEC's list of the filer's recent filings (about the latest 1,000), not its whole history: no rows is not proof that no such filing exists"),
+  searched: z.literal("sec_recent_filings_list").describe("SEC's list of the filer's recent filings (the latest 1,000 or so, or the last year if that is more), not its whole history: no rows is not proof that no such filing exists"),
   list_oldest_filing_date: Str.describe("Oldest filing date read from that list; null = not looked up (rows came back and no start date cut them) or could not be read"),
   list_read_to_end: z.boolean().nullable().describe("false = the list goes back further than list_oldest_filing_date"),
   rows: z.array(z.object({ filing_date: Str, form: Str, accession: Str, primary_document: Str, description: Str })),

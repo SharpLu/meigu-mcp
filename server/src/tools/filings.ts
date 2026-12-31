@@ -21,7 +21,7 @@ const MAX_EXCERPT = 6000; // chars — keep well under any model context budget
 
 /** The API gives at most this many rows a call, newest first. */
 const LIST_PAGE = 200;
-/** SEC's recent list holds about 1,000 filings: 6 calls, as pages overlap by a day. More for a filer with more in one year. */
+/** SEC's recent list holds the latest 1,000 or so filings (6 calls, as pages overlap by a day), or the last year if that is more: a big bank's runs to thousands and is not read to its end. */
 const LIST_PAGES = 8;
 const LIST_BUDGET_MS = 12_000;
 
@@ -35,8 +35,10 @@ async function oldestOnList(config: KoConfig, cik: string): Promise<{ date: stri
   let oldest: string | null = null;
   let to: string | undefined;
   try {
-    for (let i = 0; i < LIST_PAGES && Date.now() - started < LIST_BUDGET_MS; i++) {
-      const page = await koFetch<FilingListItem[]>(config, `/api/v1/filings/${encodeURIComponent(cik)}`, { to, limit: LIST_PAGE });
+    for (let i = 0; i < LIST_PAGES; i++) {
+      const left = LIST_BUDGET_MS - (Date.now() - started);
+      if (left <= 0) break;
+      const page = await koFetch<FilingListItem[]>(config, `/api/v1/filings/${encodeURIComponent(cik)}`, { to, limit: LIST_PAGE }, { timeoutMs: left });
       const dates = (Array.isArray(page) ? page : []).map((f) => f.filingDate).filter(Boolean).sort();
       if (dates.length > 0) oldest = dates[0];
       if (dates.length < LIST_PAGE) return oldest ? { date: oldest, whole: true } : null;
@@ -55,7 +57,7 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "sec_list_filings",
-    "List an entity's SEC filings from EDGAR (most recent first), each with its accession number. Reads SEC's list of the filer's recent filings (about the latest 1,000), not its whole history: an older filing is not on it, and the answer says how far back the list goes when that matters. Provide the company's CIK (use search or get_stock_profile to find it). Returns accession numbers to pass to sec_get_filing_index / sec_get_filing_document.",
+    "List an entity's SEC filings from EDGAR (most recent first), each with its accession number. Reads SEC's list of the filer's recent filings (the latest 1,000 or so, or the last year if that is more), not its whole history: an older filing is not on it, and the answer says how far back the list goes when that matters. Provide the company's CIK (use search or get_stock_profile to find it). Returns accession numbers to pass to sec_get_filing_index / sec_get_filing_document.",
     {
       cik: z.string().max(200).describe("Company CIK number (e.g. '320193' for Apple)"),
       form_type: z.string().max(200).optional().describe("Exact SEC form filter, e.g. '10-K', '13F-HR', '8-K'"),
@@ -86,7 +88,7 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
       }
       if (none) lines.push("\nNothing on the list matches. That is not proof that no such filing exists.");
       lines.push(
-        `\n*Searched: only SEC's list of this filer's recent filings (about the latest 1,000)${reach ? `; ${reach}` : ""}.` +
+        `\n*Searched: only SEC's list of this filer's recent filings (the latest 1,000 or so, or the last year if that is more)${reach ? `; ${reach}` : ""}.` +
         `${beyond && oldest?.whole ? " The dates asked for start before that: older filings are not covered here." : ""}` +
         `${none && !oldest ? " How far back it goes could not be read just now." : ""}` +
         " Older ones are on https://www.sec.gov/.*",

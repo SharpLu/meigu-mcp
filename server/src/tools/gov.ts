@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { defineTool, type ToolResultLike } from '../tool-def.js';
 import { koFetch, asEnvelope, type KoConfig, type KoMeta } from '../ko-fetch.js';
-import { pagingOf, pagingLines, windowLine, planLimitOf } from '../paging.js';
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf } from '../paging.js';
 import { GOV_CONTRACTS_OUTPUT, GOV_SEARCH_OUTPUT } from '../output-schemas.js';
 import { GovIdentity, GovSummary, GovAction, GovFeedAction, GovCompany, GovAward, GovWindow } from '../gov-schemas.js';
 
@@ -104,6 +104,7 @@ export function registerGovTools(server: McpServer, config: KoConfig) {
       if (award) lines.push(award.attributed_net_obligated === null && award.attributed_actions === null
         ? `The totals attributed to ${cell(identity.ticker)} since FY2015 are not open here.`
         : `Attributed to ${cell(identity.ticker)} since FY2015: ${award.attributed_net_obligated ?? 'not open here'} USD net; ${award.attributed_actions ?? 'not open here'} actions.`, award.source_url);
+      if (actions && !actions.length && paging && paging.page > 1 && m.match_status === 'has_actions') lines.push(noRows(paging, ''));
       if (actions) lines.push(...actionTable(actions));
       if (paging) lines.push(...pagingLines(paging));
       return { content: [{ type: 'text', text: lines.join('\n') }], structuredContent: output };
@@ -128,7 +129,7 @@ export function registerGovTools(server: McpServer, config: KoConfig) {
       const paging = pagingOf(e.meta, { page: a.page ?? 1, limit: a.limit ?? 50, returned: rows.length });
       const output = z.object(GOV_SEARCH_OUTPUT).parse({ view, window: windowOf(e.meta), ...(actions ? { actions } : { companies }), universe: 'listed_companies_plus_reviewed_links', caveats: e.meta.caveats, paging, plan_limit: planLimitOf(e.meta) });
       const lines = [`## Government contracts — ${view}`, ...notes(e.meta)];
-      if (!rows.length) lines.push('No contract actions match these filters in this window. No linked actions is not evidence of zero federal contracts.');
+      if (!rows.length) lines.push(noRows(paging, 'No contract actions match these filters in this window. No linked actions is not evidence of zero federal contracts.'));
       if (actions) lines.push(...table(['Company', 'Date', 'Agency / sub-agency', 'Award', 'Obligation (USD)', 'Source'], actions.map(r => [r.ticker ?? r.cik, r.action_date + (r.provisional ? '*' : ''), `${r.agency.name} / ${r.agency.sub_name}`, r.piid, r.obligated_amount, r.source_url])));
       if (companies) lines.push(...table(['Rank', 'Company', 'Gross (USD)', 'Deobligations (USD)', 'Net (USD)', 'Actions', 'Awards'], companies.map(r => [r.rank, r.ticker ?? r.cik, r.gross_obligated, r.deobligated, r.net_obligated, r.actions, r.awards])));
       lines.push(...pagingLines(paging));

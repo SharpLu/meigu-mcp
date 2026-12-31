@@ -83,7 +83,7 @@ meigu.io is free: nothing is for sale, and there is no plan to buy. This is what
 | 13F holdings, holders, crypto-ETF exposure | the latest settled quarter, and a newer one while it is being filed | the same |
 | Insider trades, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
 | Congress trades | every trade on file, no date limit; 25 rows a request, first page only | the same trades, up to 500 rows a request, with further pages |
-| List of a company's SEC filings and their files | no date limit of ours: SEC's own recent list, about the latest 1,000 filings, which can reach back years; 200 a request | the same |
+| List of a company's SEC filings and their files | no date limit of ours: SEC's own recent list (the latest 1,000 or so, or the last year if that is more), which can reach back years; 200 a request | the same |
 | Daily prices | the trailing 365 days | the same |
 | Financial statements | the latest quarter | the same |
 | Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |

@@ -121,16 +121,21 @@ export const CASES = [
   {
     tool: 'get_institution_holdings',
     cases: [
-      { name: 'normal', arguments: { institution: BERKSHIRE_CIK, limit: 5 },
-        why: 'A CIK (not a name) so no resolveInstitution preamble line; the 13F holdings table.' },
+      { name: 'normal', arguments: { institution: '102909', entity: 'filer', limit: 5 },
+        why: 'A CIK (not a name) so no resolveInstitution preamble line; the 13F holdings table, and the table of ' +
+             'positions sold out. An index manager: some positions end every quarter, so that table is always there ' +
+             '(a filer that sells out of nothing gets a sentence instead, and next quarter it may be the other way).' },
+      { name: 'family_sold_out', arguments: { institution: '102909', limit: 5 },
+        why: 'A family too large for one page: what was sold out is refused in words, never left out in silence.' },
       { name: 'empty', arguments: { institution: BERKSHIRE_CIK, page: 99999 },
         why: 'A page past the end. Since ko-api\'s soft wall went on (2026-09-24) a KEYLESS page>1 is a 403 ' +
              'SIGNIN_REQUIRED, and the gate is keyless -- so this pins that refusal as a plan-limit isError whose ' +
              'text says it is a sign-in limit, not missing data (EVAL_CODEX_TECH #6).' },
       { name: 'error', arguments: {},
         why: 'Required `institution` missing -- zod -32602, pinned verbatim.' },
-      { name: 'chinese_name', arguments: { institution: '李录', limit: 5 },
-        why: 'A Chinese name from meigu.io\'s own list: Himalaya Capital, CIK 1709323, named in the answer.' },
+      { name: 'chinese_name', arguments: { institution: '李录', ticker: 'GOOG' },
+        why: 'A Chinese name from meigu.io\'s own list: Himalaya Capital, CIK 1709323, named in the answer. ' +
+             'One stock still held, so the sold-out part (which differs from quarter to quarter) is not in it.' },
       { name: 'not_exact', arguments: { institution: 'Citadel' },
         why: 'Two filers contain this word and none is called exactly that: candidates, and no holdings. Until ' +
              '2026-12-30 the largest similar name was answered as if it were the one asked for.' },
@@ -165,7 +170,7 @@ export const CASES = [
     tool: 'get_stock_holders',
     cases: [
       { name: 'normal', arguments: { ticker: 'AAPL', limit: 5 },
-        why: 'The holders page. limit IS honoured here (upstream reads per_page || limit).' },
+        why: 'The holders page, and the filers that sold out. limit IS honoured here (upstream reads per_page || limit).' },
       { name: 'empty', arguments: { ticker: 'AAPL', page: 99999 },
         why: 'A page past the end: the soft sentence, isError false.' },
       { name: 'error', arguments: { ticker: NO_SUCH_TICKER },

@@ -6,6 +6,7 @@ import { resolveInstitution, notResolvedText, resolutionOut, filerLine, oldQuart
 import { loadSiteNames, siteInvestors, personLabel } from "../site-names.js";
 import { fmtMoney, fmtShares, fmtPct2, num } from "../format.js";
 import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
+import { positionExits, exitsText, EXIT_MEANS } from "../exits.js";
 import { INSTITUTION_HOLDINGS_OUTPUT, LIST_INSTITUTIONS_OUTPUT } from "../output-schemas.js";
 
 interface FamilyRef { slug: string | null; name: string | null; canonical_cik: string | null }
@@ -74,6 +75,7 @@ function unanswered(requested: string, resolution: Resolution, ticker: string | 
     quarters: [],
     quarter_date: null,
     rows: null,
+    sold_out: null,
     paging: { page: 1, per_page: 0, returned: 0, total_count: 0, has_more: false, next_page: null,
       continuation: null, plan_row_cap: null, truncated_by_plan: false },
     plan_limit: null,
@@ -106,7 +108,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_institution_holdings",
-    "Get current stock holdings of an institutional investor (hedge fund, mutual fund, pension fund) from their latest SEC 13F filing. Returns top positions with share counts, values, and quarter-over-quarter changes. " +
+    "Get current stock holdings of an institutional investor (hedge fund, mutual fund, pension fund) from their latest SEC 13F filing. Returns top positions with share counts, values, and quarter-over-quarter changes, and separately the positions sold out since the previous 13F (page 1). " +
       "Every answer states its grain: ENTITY (a CIK that belongs to a manager family is answered for the whole family " +
       "by default -- pass entity='filer' for that one filer's own 13F) and SECURITY (the default portfolio merges an " +
       "issuer's share classes into one row, e.g. GOOG+GOOGL, and lists the per-class breakdown; pass `ticker` to get " +
@@ -278,9 +280,40 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
           paging,
           (historyRequest
             ? `No ${tickerFilter} position on file for this manager family${w ? " inside the open window; other quarters were not searched" : ""}. `
-            : `No ${tickerFilter ? `${tickerFilter} ` : ""}row on file for this filer in the quarter asked for${meta.softwall?.effective_period ? ` (${meta.softwall.effective_period})` : ""}; other quarters were not searched. `) +
+            : `No ${tickerFilter ? `${tickerFilter} ` : ""}row on file for this filer in the quarter searched${meta.softwall?.effective_period ? ` (${meta.softwall.effective_period})` : ""}; other quarters were not searched. `) +
             "A 13F lists only certain US-listed securities: no cash, short positions or most foreign shares.",
         ));
+      }
+
+      // What is gone is in none of the rows above, so an answer without it reads
+      // as "nothing was sold out". One security that is still held did not end.
+      const exits = page === 1 && !(tickerFilter && holdings.length > 0)
+        ? await positionExits(config, {
+            cik: filer.cik, single: entity === "filer", ticker: tickerFilter, family: entityGrain === "family",
+            held: holdings.flatMap((h) => [h.ticker, ...(h.tickers ?? [])]).filter((t): t is string => Boolean(t)),
+            wholeBook: paging.has_more === false, partial: Boolean(meta.partial_members),
+            quarter: str(holdings[0]?.quarter_date),
+            noBaseline: holdings.length > 0 && holdings.every((h) => h.action === "UNKNOWN_NO_BASELINE"),
+          })
+        : null;
+      if (exits) {
+        lines.push("", `### Sold out${exits.rows?.[0]?.quarter_date ? ` -- quarter ${exits.rows[0].quarter_date}` : ""}`);
+        if (exits.status !== "listed") {
+          lines.push(tickerFilter && exits.status === "none" ? `No: ${tickerFilter} was not in the previous 13F either.` : exitsText(exits.status, "position"));
+        } else {
+          const rows = exits.rows ?? [];
+          const cut = exits.total === null || exits.total > rows.length;
+          lines.push(
+            `*${exits.total ?? `At least ${rows.length}`} position${exits.total === 1 ? "" : "s"} ${EXIT_MEANS}` +
+              `${cut ? ` Only ${rows.length} are listed, not the largest ones: the list is in ticker order.` : ""}*`,
+            "",
+            "| Ticker | Issuer | Shares before | Value before |",
+            "|--------|--------|---------------|--------------|",
+            ...rows.map((r) => `| **${r.ticker ?? "N/A"}** | ${r.issuer ?? "—"} | ${fmtIntExact(r.previous_shares)} | ${r.previous_value === null ? "—" : fmtMoney(r.previous_value)} |`),
+          );
+        }
+      } else if (page > 1 && !tickerFilter) {
+        lines.push("", "*Positions sold out since the previous 13F are listed with page=1.*");
       }
 
       return {
@@ -324,6 +357,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
               reported_by_members: int(h.reported_by_members),
             };
           }),
+          sold_out: exits,
           paging,
           plan_limit: planLimitOf(meta),
         },
@@ -363,7 +397,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         lines.push("| # | Name | CIK | Rank | Category | Portfolio Value | Stocks |");
         lines.push("|---|------|-----|------|----------|----------------|--------|");
       } else {
-        lines.push(search ? `No row in the institutions list contains "${search}". The list holds 13F filers only: a firm that files no 13F is not on it.` : "No institutions on this page.");
+        lines.push(noRows(pagingOf(env.meta, { page, limit, returned: 0 }), search ? `No row in the institutions list contains "${search}". The list holds 13F filers only: a firm that files no 13F is not on it.` : "The institutions list came back empty. That is missing data, not proof that there are none."));
       }
 
       for (const [i, inst] of institutions.entries()) {

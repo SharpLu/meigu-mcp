@@ -119,7 +119,7 @@ export function pagingLines(p: Paging): string[] {
  */
 export function noRows(p: Paging | null, why: string): string {
   if (p && p.page > 1) {
-    return p.total_count
+    return p.total_count && (p.page - 1) * p.per_page >= p.total_count
       ? `Page ${p.page} is past the last row: ${p.total_count.toLocaleString("en-US")} rows match, use a lower page.`
       : `Page ${p.page} holds no rows. This says nothing about the pages before it.`;
   }

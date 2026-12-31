@@ -6,6 +6,7 @@ import { fmtMoney, fmtShares, fmtPct, fmtPct2, truncate, num } from "../format.j
 import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
 import { resolveSecurity, securityLine } from "../security.js";
 import { oldStockQuarterLine } from "../resolve.js";
+import { holderExits, exitsText, EXIT_MEANS } from "../exits.js";
 import { STOCK_HOLDERS_OUTPUT, STOCK_ACTIVITY_OUTPUT, STOCK_PROFILE_OUTPUT, STOCK_PRICE_OUTPUT } from "../output-schemas.js";
 
 /** Pro default for get_stock_activity when the caller did not choose. */
@@ -141,7 +142,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_stock_holders",
-    "Get top institutional holders of a stock from SEC 13F filings. Shows which hedge funds, mutual funds, and pension funds own the most shares, with quarter-over-quarter changes.",
+    "Get top institutional holders of a stock from SEC 13F filings. Shows which hedge funds, mutual funds, and pension funds own the most shares, with quarter-over-quarter changes, and separately the filers that sold out since their previous 13F (page 1).",
     {
       ticker: z.string().max(200).describe("Stock ticker symbol (e.g. 'NVDA')"),
       page: z.number().int().min(1).optional().default(1).describe("Page number"),
@@ -188,6 +189,20 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         position_basis_note: str(env.meta.position_basis_note),
       };
 
+      // The list holds only filers that still have the stock: those that left it are asked for apart.
+      const exits = page === 1
+        ? await holderExits(config, t, limit, rows.length > 0 && rows.every((h) => h.action === "UNKNOWN_NO_BASELINE"))
+        : null;
+      const soldOut: string[] = exits
+        ? ["", "### Sold out", ...(exits.status !== "listed" ? [exitsText(exits.status, "holder")] : [
+            `*${exits.total} filer${exits.total === 1 ? "" : "s"}: ${EXIT_MEANS} Not counted above; a filer that has not filed this quarter is not here.${(exits.total ?? 0) > (exits.rows?.length ?? 0) ? ` The ${exits.rows?.length} largest are listed.` : ""}*`,
+            "",
+            "| Institution | CIK | Change in shares |",
+            "|-------------|-----|------------------|",
+            ...(exits.rows ?? []).map((r) => `| **${r.name ?? "—"}** | ${r.cik ?? "—"} | ${r.share_change === null ? "—" : fmtIntExact(r.share_change)} |`),
+          ])]
+        : ["", "*Filers that sold out since the previous 13F are listed with page=1.*"];
+
       if (rows.length === 0) {
         return {
           content: [
@@ -196,12 +211,12 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
               text: noRows(
                 pagingOf({ ...env.meta, total_count: totalCount ?? undefined }, { page, limit, returned: 0 }),
                 `No 13F filer on file holds ${t}${quarterDate ? ` at ${quarterDate}` : ""}. That is not proof that no institution does: a 13F comes weeks after the quarter ends and only from larger managers, and a stock listed since then has none yet.`,
-              ) + `\n${securityLine(security)}`,
+              ) + `\n${securityLine(security)}\n${soldOut.join("\n")}`,
             },
           ],
           structuredContent: {
             ticker: t, company: security.company, quarter_date: quarterDate ?? null, position_basis: basis, ...holdersGrain,
-            total_institutions: int(totalCount), rows: [],
+            total_institutions: int(totalCount), rows: [], sold_out: exits,
             paging: pagingOf({ ...env.meta, total_count: totalCount ?? undefined }, { page, limit, returned: 0 }),
             plan_limit: planLimitOf(env.meta),
           },
@@ -257,6 +272,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         lines.push(`\n*Page ${page}/${totalPages} — use page=${page + 1} for more.*`);
       }
 
+      lines.push(...soldOut);
+
       return {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
@@ -289,6 +306,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
             ...("equity_action" in h ? { equity_action: typeof h.equity_action === "string" ? h.equity_action : null } : {}),
             ...(Array.isArray(h.flags) ? { flags: h.flags.filter((f): f is string => typeof f === "string") } : {}),
           })),
+          sold_out: exits,
           paging,
           plan_limit: planLimitOf(env.meta),
         },
