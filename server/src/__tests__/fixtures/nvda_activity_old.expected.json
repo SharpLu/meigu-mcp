@@ -1,5 +1,5 @@
 {
-  "text": "## Institutional Activity — NVDA\n\n**Latest Quarter (2026-06-30):**\n- Institutions increased: 3292 | Decreased: 2480\n- New positions: 274 | Exited: 115\n- Net shares: 194.70M | Net value: $38.96B\n\n### Quarterly Trend\n\n| Quarter | Increased | Decreased | New | Exited | Net Shares | Net Value |\n|---------|-----------|-----------|-----|--------|------------|-----------|\n| 2026-06-30 | 3292 | 2480 | 274 | 115 | 194.70M | $38.96B |\n\n*Free plan / keyless access: latest 13F quarter only; the multi-quarter trend requires Pro.*",
+  "text": "## Institutional Activity — NVDA\n\n**Latest Quarter (2026-06-30):**\n- Institutions increased: 3292 | Decreased: 2480\n- New positions: 274 | Exited: 115\n- Net shares: 194.70M | Net value: $38.96B\n\n### Quarterly Trend\n\n| Quarter | Increased | Decreased | New | Exited | Net Shares | Net Value |\n|---------|-----------|-----------|-----|--------|------------|-----------|\n| 2026-06-30 | 3292 | 2480 | 274 | 115 | 194.70M | $38.96B |\n\n*Open data: the latest 13F quarter only; the multi-quarter trend is not open here.*",
   "sc": {
     "ticker": "NVDA",
     "quarters_requested": null,
@@ -29,7 +29,7 @@
         "net_value": "38958388069"
       }
     ],
-    "plan_note": "Free plan / keyless access: latest 13F quarter only; the multi-quarter trend requires Pro.",
+    "plan_note": "Open data: the latest 13F quarter only; the multi-quarter trend is not open here.",
     "plan_limit": {
       "policy_version": "softwall-v1",
       "window_start": "2026-06-30",

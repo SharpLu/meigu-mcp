@@ -32,16 +32,16 @@ Claude will call `get_stock_holders` and cite the underlying 13F filings.
 ## Troubleshooting
 
 - `disconnected` → check corporate proxy allows `https://mcp.meigu.io`.
-- `403 ... requires a paid plan` → the 4 macro tools and `sec_get_filing_document`
-  are Pro+; core SEC tools (13F, insiders, Congress, stocks, crypto, FTD, and
-  the filings list/index) work on Free.
+- `403 Not open [PLAN_REQUIRED]` → the 4 macro tools, `sec_get_filing_document` and
+  earlier history are not open at present. There is no plan to buy; the
+  [access table](../../README.md#access) says what is open.
 - API-key quota resets at 00:00 UTC.
 
 ## Government contracts
 
 Ask: "Show Boeing's federal contract obligations and recent actions."
 The client can use `get_gov_contracts` with `ticker: "BA", include: "actions"`.
-For the Army in a fiscal year, add `fiscal_year: 2026, agency: "097", sub_agency: "2100"` (history requires Pro).
+For the Army only, add `agency: "097", sub_agency: "2100"`.
 `search_gov_contracts` supports `view: "actions"` or `view: "companies"`.
-Choose one window form. Free access covers the trailing 92 days.
+Choose one window form. The trailing 92 days are open; earlier history is not at present.
 Amounts are exact decimal strings. Links cover companies listed today plus reviewed links.

@@ -381,7 +381,7 @@ describe("sec_get_filing_document: a confirmed plan denial is not laundered into
         expect(r.structuredContent).toBeTypeOf("object");
       } else if (c.expect === "plan") {
         expect(r.isError).toBe(true);
-        expect(text(r)).toMatch(/plan limit \(PLAN_REQUIRED\)/);
+        expect(text(r)).toMatch(/Access limit \(PLAN_REQUIRED\)/);
       } else {
         expect(r.isError).toBe(true);
         expect(text(r)).toMatch(/could not serve this filing document/);

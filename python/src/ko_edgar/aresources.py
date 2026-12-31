@@ -298,7 +298,7 @@ class AsyncEu(_AsyncResource):
 class AsyncGovContracts(_AsyncResource):
     """USAspending prime-contract obligations. Amounts remain exact decimal strings.
 
-    Free covers trailing 92 days. History requires Pro. One window form per call.
+    The trailing 92 days are open. One window form per call.
     Automatic links cover companies listed today; no link is not proof of no contracts.
     """
 

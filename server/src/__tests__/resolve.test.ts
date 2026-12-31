@@ -188,6 +188,13 @@ describe("the API's founder_name never says who runs a filer", () => {
 });
 
 describe("a name that is not exactly one filer gets candidates, never a pick", () => {
+  it("one candidate: says whether it has the name asked for or is only similar", () => {
+    const only = (name: string) => ({ kind: "candidates" as const, siteListRead: true, candidates: [{ cik: "1", name, person: null, quarter: null, value: null, current: true }] });
+    const text = (typed: string, name: string) => notResolvedText(typed, only(name) as never);
+    expect(text("Abigail Johnson", "SAPPHIRE VENTURES, L.L.C.")).toContain("its name is not the same, at most similar");
+    expect(text("fiera capital corp", "Fiera Capital Corp")).toContain("One filer is registered under this name. Confirm with the user");
+  });
+
   it("'Li Lu' with the site list unreadable is not answered with Fiera Capital", async () => {
     holdSiteNames(null);
     fetchMock.mockImplementation(async (url: string) => {

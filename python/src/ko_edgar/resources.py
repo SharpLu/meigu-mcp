@@ -261,7 +261,7 @@ class Short(_Resource):
 
 
 class Macro(_Resource):
-    """US macro data. Requires a Pro plan or higher (403 on Free/demo)."""
+    """US macro data. Not open at present (403)."""
 
     def treasury_yields(
         self,
@@ -269,11 +269,11 @@ class Macro(_Resource):
         from_: str | None = None,
         to: str | None = None,
     ) -> ApiResult:
-        """Daily Treasury yield curve. **Pro+**"""
+        """Daily Treasury yield curve. Not open at present."""
         return self._get(*ep.treasury_yields(days, from_, to))
 
     def fed_rates(self, days: int = 365, series: str | None = None) -> ApiResult:
-        """Federal Reserve policy rates. **Pro+**"""
+        """Federal Reserve policy rates. Not open at present."""
         return self._get(*ep.fed_rates(days, series))
 
     def economic_indicators(
@@ -284,7 +284,7 @@ class Macro(_Resource):
         page: int = 1,
         per_page: int = 50,
     ) -> ApiResult:
-        """CPI, unemployment, NFP, PPI, JOLTS. **Pro+**"""
+        """CPI, unemployment, NFP, PPI, JOLTS. Not open at present."""
         return self._get(*ep.economic_indicators(category, series_id, days, page, per_page))
 
     def financial_stress(
@@ -294,7 +294,7 @@ class Macro(_Resource):
         page: int = 1,
         per_page: int = 50,
     ) -> ApiResult:
-        """OFR Financial Stress Index. **Pro+** Paginated like every list method."""
+        """OFR Financial Stress Index. Not open at present. Paginated like every list method."""
         return self._get(*ep.financial_stress(days, series_name, page, per_page))
 
 
@@ -317,7 +317,7 @@ class Filings(_Resource):
         return self._get(*ep.filings_index(cik, accession))
 
     def share(self, cik: str, accession: str, file: str | None = None) -> ApiResult:
-        """Mint a signed, keyless, browser-openable link to a document. **Paid**"""
+        """Mint a signed, keyless, browser-openable link to a document. Not open at present."""
         return self._get(*ep.filings_share(cik, accession, file))
 
 
@@ -381,7 +381,7 @@ class Eu(_Resource):
 class GovContracts(_Resource):
     """USAspending prime-contract obligations. Amounts remain exact decimal strings.
 
-    Free covers trailing 92 days. History requires Pro. One window form per call.
+    The trailing 92 days are open. One window form per call.
     Automatic links cover companies listed today; no link is not proof of no contracts.
     """
 

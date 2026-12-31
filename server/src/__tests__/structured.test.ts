@@ -116,7 +116,7 @@ describe("get_insider_trades never collapses a day into one SELL", () => {
     const row = r.structuredContent!.rows[0];
     expect(r.structuredContent!.grain).toBe("insider_trade_date");
     expect(row).toMatchObject({
-      form4_lines: 4, ps_value_sold: "474813.22", ps_shares_sold: "1438", ps_sell_unpriced_lines: 0,
+      is_director: false, is_ten_percent_owner: false, form4_lines: 4, ps_value_sold: "474813.22", ps_shares_sold: "1438", ps_sell_unpriced_lines: 0,
       ps_value_sold_complete: true,
       all_shares_acquired: "30104", all_shares_disposed: "17666", all_value_disposed: "5851798.74",
       ps_value_bought: null,
@@ -196,12 +196,12 @@ describe("get_stock_financials: a plan limit is not 'No financial data found'", 
     gross_profit: 43718000000, operating_income: 28202000000, operating_cashflow: null, long_term_debt: null,
     short_term_debt: null, stockholders_equity: 65830000000 };
 
-  it("annual under the soft wall -> isError naming Pro", async () => {
+  it("annual under the soft wall -> isError saying it is not open", async () => {
     mock.mockResolvedValue({ data: { quarterly: [q], annual: [] }, meta: { softwall: { policy_version: "softwall-v1", date_basis: "period_end" } } } as never);
     const r = await call("get_stock_financials", { ticker: "AAPL", period_type: "annual", limit: 2 });
     expect(r.isError).toBe(true);
-    expect(text(r)).toMatch(/plan limit \(PLAN_REQUIRED\)/);
-    expect(text(r)).toMatch(/require Pro/);
+    expect(text(r)).toMatch(/Access limit \(PLAN_REQUIRED\)/);
+    expect(text(r)).toMatch(/are not open here/);
     expect(text(r)).not.toMatch(/No financial data found/);
   });
 
@@ -352,8 +352,8 @@ describe("plan-limit 403s say they are plan limits", () => {
       const e: any = await realKoFetch({ baseUrl: "https://api.meigu.io", apiKey: "" }, "/api/v1/stock-holders/NVDA", { quarters: 8 }).catch((x) => x);
       expect(e).toBeInstanceOf(KoApiError);
       expect(e.isPlanLimit).toBe(true);
-      expect(e.message).toMatch(/^meigu\.io API error \(403\): Access forbidden \(check your plan\): Earlier periods require Pro\./);
-      expect(e.message).toMatch(/PLAN_REQUIRED \(history\); parameter `quarters`; Free window starts quarter_date 2026-06-30/);
+      expect(e.message).toMatch(/^meigu\.io API error \(403\): Not open \[/);
+      expect(e.message).toMatch(/PLAN_REQUIRED \(history\); parameter `quarters`; open data starts quarter_date 2026-06-30/);
       expect(e.message).toMatch(/not missing data/);
     } finally {
       vi.unstubAllGlobals();
@@ -376,7 +376,7 @@ describe("get_stock_activity defaults to what the caller's plan allows", () => {
     const r = await call("get_stock_activity", { ticker: "NVDA" });
     expect(r.isError).toBeFalsy();
     expect((mock.mock.calls[0][2] as Record<string, unknown>).quarters).toBeUndefined();
-    expect(text(r)).toMatch(/multi-quarter trend requires Pro/);
+    expect(text(r)).toMatch(/multi-quarter trend is not open here/);
     expect(r.structuredContent).toMatchObject({ quarters_requested: null, quarters_returned: 1 });
   });
 
@@ -388,7 +388,7 @@ describe("get_stock_activity defaults to what the caller's plan allows", () => {
     expect(r.isError).toBeFalsy();
     expect((mock.mock.calls[0][2] as Record<string, unknown>).quarters).toBe(8);
     expect((mock.mock.calls[1][2] as Record<string, unknown>).quarters).toBeUndefined();
-    expect(text(r)).toMatch(/returned the plan maximum/);
+    expect(text(r)).toMatch(/returned what is open/);
   });
 
   it("an explicit quarters over the plan is an error, never silently reduced", async () => {

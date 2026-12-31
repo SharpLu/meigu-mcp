@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
-import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
+import { koFetch, asEnvelope, NOT_SOLD, type KoConfig } from "../ko-fetch.js";
 import { dec, decSub, planLimitOf } from "../paging.js";
 import { resolveSecurity, securityLine } from "../security.js";
 import { STOCK_FINANCIALS_OUTPUT } from "../output-schemas.js";
@@ -21,8 +21,8 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
       "free_cash_flow = operating_cashflow - capex only when both are reported and capex >= 0, otherwise null " +
       "(never computed from a missing or negative value). " +
       "cash_and_equivalents excludes short-term investments; long_term_debt is us-gaap LongTermDebt, which includes the current portion. " +
-      "Plan limits: the Free plan and keyless access return only the latest quarterly statement; annual statements and " +
-      "earlier quarters require Pro (a request for them returns an explicit plan-limit error, never 'no data'). " +
+      "Open data: the latest quarterly statement only. Earlier quarters and annual statements are not open here " +
+      "(annual returns an access-limit error, never 'no data'). " +
       "structuredContent carries the exact reported values.",
     {
       ticker: z.string().max(200).describe("Stock ticker symbol (e.g. 'AAPL', 'MSFT')"),
@@ -74,10 +74,9 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
           content: [{
             type: "text",
             text:
-              `API plan limit (PLAN_REQUIRED): annual financial statements for ${t} require Pro. ` +
-              "The Free plan and keyless access return only the latest quarterly statement, so the annual series " +
-              "was withheld -- this is a limit of the caller's plan, not an absence of data. " +
-              "Use period_type='quarterly' for the latest quarter, or an API key with Pro access.",
+              `Access limit (PLAN_REQUIRED): annual financial statements for ${t} are not open here; only the latest quarterly ` +
+              "statement is. The annual series was withheld -- this is an access limit, not an absence of data. " +
+              `${NOT_SOLD} Use period_type='quarterly' for the latest quarter.`,
           }],
         };
       }
@@ -90,7 +89,7 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
       }
 
       const planNote = walled
-        ? "Free plan / keyless access: only the latest quarterly statement is returned; earlier quarters and all annual statements require Pro (they exist -- they are withheld, not missing)."
+        ? "Open data: only the latest quarterly statement. Earlier quarters and all annual statements are not open here (they exist -- they are withheld, not missing)."
         : null;
 
       const lines: string[] = [

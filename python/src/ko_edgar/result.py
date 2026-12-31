@@ -16,7 +16,7 @@ class ApiResult:
     """A parsed ``{data, meta}`` API response.
 
     - ``result.data`` — the raw payload (list or dict, endpoint-dependent)
-    - ``result.meta`` — pagination and plan metadata
+    - ``result.meta`` — pagination metadata
     - ``result.rows`` — best-effort list view of the payload
     - iteration / ``len()`` / indexing operate on ``rows``
     """
@@ -53,9 +53,9 @@ class ApiResult:
 
     @property
     def truncated(self) -> bool:
-        """True when the plan's row cap truncated this response.
+        """True when a row cap truncated this response.
 
-        Upgrade hints, if any, are in ``meta["upgrade_hint"]``.
+        Rows were withheld, not missing.
         """
         return bool(self.meta.get("truncated"))
 

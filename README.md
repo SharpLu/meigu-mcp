@@ -86,7 +86,7 @@ The MCP server in [`server/`](server) is the exact code running at
 it. You can also self-host it on your own Cloudflare account (`cd server`,
 drop the `routes` block in `wrangler.toml` — it is pinned to our own zones —
 then `npx wrangler deploy`); it proxies to `api.meigu.io` with your API key, so
-your quota and plan follow you. The data pipelines behind the API run as a
+your quota follows you. The data pipelines behind the API run as a
 managed service (ClickHouse in three regions: Europe, Asia and North America; 29 pipelines
 refreshing on each source's publication schedule).
 
@@ -113,24 +113,24 @@ refreshing on each source's publication schedule).
 | OpenAI Codex | [guide](docs/clients/codex.md) | `codex mcp add meigu-data --url https://mcp.meigu.io/mcp` |
 | ChatGPT / Gemini / Grok | [guide](docs/clients/chatgpt-gemini-grok.md) | REST API / Custom GPT Actions |
 
-To use your own quota, send your key in a header: `Authorization: Bearer YOUR_KEY`. Each
+No key is needed. If you already have one, send it in a header: `Authorization: Bearer YOUR_KEY`. Each
 guide shows where it goes. Do not put the key in the server URL: addresses end up in
 logs, histories and screenshots.
 
 ## The data
 
-| Dataset | Coverage | Free tier |
+| Dataset | Coverage | Open now (see [Access](#access)) |
 |---------|----------|-----------|
-| 13F institutional holdings | 88M+ rows, 2013 → today, family-consolidated | ✅ |
-| Insider trades (Forms 3/4/5) | 11M+ transactions, open-market classified | ✅ |
-| Congress trading | STOCK Act disclosures, both chambers | ✅ |
-| Crypto ETF exposure | Institutional spot-BTC-ETF holdings from 13F | ✅ |
-| Form 144 | Planned insider sales (forward-looking) | ✅ |
-| Fails-to-deliver + Reg SHO | Short-side stress footprints | ✅ |
-| Stock prices & financials | Daily OHLCV + XBRL-derived 10-K/10-Q statements incl. cash, capex, free cash flow, buybacks, dividends | ✅ |
-| SEC filings gateway | Any filing document, signed shareable links | list/index ✅ · documents Pro |
-| Macro (Treasury, Fed, CPI, OFR stress) | Daily federal sources | Pro |
-| European disclosures (SE, NL, DK, UK) | Insider dealings (PDMR), major holdings, net short positions (not UK), annual reports; per-row source credit. Live: all four since 2026-10-17 (UK has no short positions) -- `get_eu_markets` shows what is live | ✅ (trailing window) |
+| 13F institutional holdings | 88M+ rows, 2013 → today, family-consolidated | latest quarter |
+| Insider trades (Forms 3/4/5) | 11M+ transactions, open-market classified | trailing 92 days |
+| Congress trading | STOCK Act disclosures, both chambers | every trade on file; without a key 25 rows a request, first page only |
+| Crypto ETF exposure | Institutional spot-BTC-ETF holdings from 13F | latest quarter |
+| Form 144 | Planned insider sales (forward-looking) | trailing 92 days |
+| Fails-to-deliver + Reg SHO | Short-side stress footprints | trailing 92 days |
+| Stock prices & financials | Daily OHLCV + XBRL-derived 10-K/10-Q statements incl. cash, capex, free cash flow, buybacks, dividends | prices: trailing 365 days · statements: latest quarter |
+| SEC filings gateway | Any filing document, signed shareable links | list (about each filer's latest 1,000 filings) and index; not the documents |
+| Macro (Treasury, Fed, CPI, OFR stress) | Daily federal sources | not open |
+| European disclosures (SE, NL, DK, UK) | Insider dealings (PDMR), major holdings, net short positions (not UK), annual reports; per-row source credit. Live: all four since 2026-10-17 (UK has no short positions) -- `get_eu_markets` shows what is live | trailing window |
 
 All data is source-traced through the pipeline, and the filings gateway can
 pull the underlying SEC documents — so your agent cites real filings instead
@@ -148,7 +148,7 @@ of inventing numbers.
 **Filings**: `sec_list_filings` · `sec_get_filing_index` · `sec_get_filing_document` ·
 **Short data**: `get_ftd_data` ·
 **Search**: `search` · **Form 144**: `get_form144_notices` ·
-**Macro (Pro)**: `get_treasury_yields` · `get_fed_rates` ·
+**Macro (not open at present)**: `get_treasury_yields` · `get_fed_rates` ·
 `get_economic_indicators` · `get_financial_stress` ·
 **Europe**: `get_eu_markets` · `get_eu_insider_dealings` · `get_eu_major_holdings` ·
 `get_eu_short_positions` · `get_eu_annual_reports` · `get_eu_issuer`
@@ -163,8 +163,8 @@ Full parameter reference: [llms.txt](llms.txt)
 Capex, buybacks and dividends are each normally a positive cash payment (USD); negative values are passed through as filed or derived; a negative `capex` makes `free_cash_flow` null.
 `free_cash_flow` = `operating_cashflow` - `capex` only when both are reported and `capex` >= 0; otherwise null (a missing value is never read as 0).
 `cash_and_equivalents` excludes short-term investments; `long_term_debt` is us-gaap `LongTermDebt`, which includes the current portion.
-Example: *"MSFT buybacks last 4 quarters"* -> `get_stock_financials(ticker="MSFT", period_type="quarterly", limit=4)`.
-Free and keyless calls return the latest quarter only; earlier quarters and annual statements require Pro.
+Example: *"MSFT buybacks last quarter"* -> `get_stock_financials(ticker="MSFT", period_type="quarterly")`.
+Only the latest quarter is open; earlier quarters and annual statements are not at present.
 
 ### Government contracts
 
@@ -172,7 +172,7 @@ Free and keyless calls return the latest quarter only; earlier quarters and annu
 Use `include=actions` for action rows or `award_id` for one award's attributed actions.
 `search_gov_contracts` searches actions across companies or ranks companies with `view=companies`.
 Amounts remain exact decimal strings. Gross is positive obligations; deobligations are negative; net is their sum.
-Free access covers the trailing 92 days. History requires Pro.
+The trailing 92 days are open; earlier history is not open at present.
 Choose one window: `period`, `fiscal_year`, or `from`/`to`.
 Automatic exact matches cover companies listed today, plus reviewed links with recorded evidence.
 No linked actions does not prove no contracts. Recent months are provisional; Defense reports about 90 days late.
@@ -188,26 +188,31 @@ meigu.io solves a different problem — the questions raw EDGAR can't answer:
 |---|---|---|
 | "Get AAPL's latest 10-K" | ✅ | ✅ (filings gateway) |
 | "Who is buying NVDA across *all* institutions?" | ❌ needs every 13F parsed | ✅ 122ms |
-| "Berkshire's portfolio, 52 quarters back" | ❌ parse 50+ filings live | ✅ precomputed |
+| "What did Berkshire change last quarter?" | ❌ parse and compare two filings | ✅ precomputed |
 | "Vanguard's 7 filing entities as one manager" | ❌ | ✅ family consolidation |
-| Congress trades, FTD, macro, crypto exposure | ❌ not in EDGAR | ✅ |
+| Congress trades, FTD, crypto exposure | ❌ not in EDGAR | ✅ |
 | Works in web-based AI (claude.ai, ChatGPT) | ❌ local process | ✅ hosted MCP |
 | Setup | Python env + install | one command, zero install |
 
-## API limits
+## Access
 
-Limits follow the plan of the API key you send; without a key you are in demo mode.
+meigu.io is free: nothing is for sale, and there is no plan to buy. This is what the API and the MCP server serve today:
 
-| | Demo (no key) | Free | Pro | Builder |
-|---|---|---|---|---|
-| Calls/day | limited | 200 | 20,000 | 200,000 |
-| Rows/request | 25 | 500 | 5,000 | 50,000 |
-| Core SEC data | ✅ | ✅ | ✅ | ✅ |
-| History depth | latest | latest | full | full |
-| Macro (Treasury/Fed/CPI/stress) | — | — | ✅ | ✅ |
-| Bulk export | — | — | — | ✅ |
+| | Without a key | With a key you already have |
+|---|---|---|
+| Requests | 1,000 an hour per network address (REST); over MCP, callers whose AI service shares an address share it | 200 a day |
+| Rows in one answer | 25 on most lists, first page only | up to 500, with further pages |
+| 13F holdings, holders, crypto-ETF exposure | the latest settled quarter, and a newer one while it is being filed | the same |
+| Insider trades, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
+| Congress trades | every trade on file, no date limit; 25 rows a request, first page only | the same trades, up to 500 rows a request, with further pages |
+| List of a company's SEC filings and their files | no date limit of ours: SEC's own recent list, about the latest 1,000 filings, which can reach back years; 200 a request | the same |
+| Daily prices | the trailing 365 days | the same |
+| Financial statements | the latest quarter | the same |
+| Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |
 
-Quota resets 00:00 UTC. MCP and REST share one quota.
+A request outside this returns an error with the code `PLAN_REQUIRED` or `SIGNIN_REQUIRED`: the data is withheld, not missing.
+Signing up on meigu.io is free, but the site has no page that creates an API key yet, so an account does not change this table.
+A key's count resets at 00:00 UTC; MCP and REST share it.
 
 ## Contributing
 

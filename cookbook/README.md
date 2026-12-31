@@ -7,7 +7,7 @@ quota if you have an API key.
 
 | # | Question | Data used |
 |---|----------|-----------|
-| [01](01_who_is_buying_nvda.py) | Who is buying NVDA? | 13F holders + quarterly flow |
+| [01](01_who_is_buying_nvda.py) | Who is buying NVDA? | 13F holders + latest-quarter flow |
 | [02](02_berkshire_portfolio.py) | What does Berkshire hold right now? | Family-consolidated 13F |
 | [03](03_congress_hot_tickers.py) | What is Congress trading? | STOCK Act disclosures |
 | [04](04_insider_buying_signals.py) | Where are insider cluster buys? | Form 3/4/5 |
@@ -16,7 +16,7 @@ quota if you have an API key.
 | [07](07_ftd_short_stress.py) | Is a short squeeze brewing? | FTD + Reg SHO threshold |
 | [08](08_fund_overlap.py) | Do two funds actually diversify? | 13F portfolio overlap |
 | [09](09_smart_money_new_positions.py) | What NEW positions did top funds open? | 13F action filter |
-| [10](10_macro_dashboard.py) | One-screen macro dashboard | Treasury/Fed/OFR (Pro) |
+| [10](10_macro_dashboard.py) | One-screen macro dashboard | Treasury/Fed/OFR (not open at present) |
 
 ```bash
 pip install ko-edgar
@@ -24,7 +24,7 @@ export KO_API_URL=https://api.meigu.io
 python cookbook/01_who_is_buying_nvda.py
 ```
 
-Examples print real, source-traced SEC data. 02–06, 08 and 09 run on the free tier.
-01 prints the holders, then needs Pro for the eight-quarter flow. 07 prints the
+Examples print real, source-traced SEC data. 01–06, 08 and 09 run without a key.
+07 prints the
 fails-to-deliver, then stops: the current API has no Reg SHO threshold list.
-10 requires Pro (it degrades gracefully without one).
+10 prints a notice: the macro endpoints are not open at present.

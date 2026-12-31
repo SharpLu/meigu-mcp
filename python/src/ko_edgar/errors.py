@@ -42,15 +42,15 @@ class BadRequestError(KoError):
 class AuthenticationError(KoError):
     """401 — missing, invalid, or revoked API key.
 
-    Get a free key (200 calls/day, no credit card) at https://ko.io/console.
+    No key is needed for the open data: leave it out.
     """
 
 
 class PlanRequiredError(KoError):
-    """403 — endpoint requires a higher plan.
+    """403 — this data is not open.
 
-    Macro, short-interest and bulk endpoints require Pro or above.
-    See https://ko.io/pricing.
+    Macro series, filing documents, bulk files and earlier history are not open
+    at present. There is no plan to buy.
     """
 
 

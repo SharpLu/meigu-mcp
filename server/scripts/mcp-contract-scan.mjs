@@ -6,18 +6,18 @@
  *   MCP_BASE=https://mcp.meigu.io node scripts/mcp-contract-scan.mjs
  *
  * Stateless Streamable HTTP: POST /mcp (JSON-RPC). With no key, the worker must
- * fall back to demo mode (free tier, rate-limited) -- NOT a deployment key, so
+ * fall back to demo mode (no key, rate-limited) -- NOT a deployment key, so
  * gated datasets (macro / filings) correctly return 403 here. Always exit 0.
  */
 const BASE = process.env.MCP_BASE || "https://mcp.meigu.io";
 const KEY = process.env.MCP_KEY || "";
-const url = `${BASE}/mcp${KEY ? `?api_key=${KEY}` : ""}`;
+const url = `${BASE}/mcp`;
 
 let id = 0;
 async function rpc(method, params) {
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(KEY ? { Authorization: `Bearer ${KEY}` } : {}) },
     body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
   });
   const text = await res.text();
@@ -26,10 +26,9 @@ async function rpc(method, params) {
   try { return JSON.parse(jsonStr); } catch { return { _raw: text, _status: res.status }; }
 }
 
-// Precise gate/error markers — koFetch throws "meigu.io API error (403): Access
-// forbidden (check your plan)". Match that, NOT a bare "403" (data can contain
+// Precise gate/error markers — koFetch throws "meigu.io API error (403): Not open". Match that, NOT a bare "403" (data can contain
 // 403 as a substring of a CIK/value -> false positives).
-const GATE_RE = /meigu\.io api error \(40[13]\)|access forbidden|authentication required|check your plan/i;
+const GATE_RE = /meigu\.io api error \(40[13]\)|access limit \(PLAN_REQUIRED\)|authentication required/i;
 const ERR_RE = /meigu\.io api error \(5\d\d\)|not iterable|undefined is not|cannot read/i;
 
 async function callTool(name, args) {
@@ -81,7 +80,7 @@ const T = {
 };
 
 async function main() {
-  console.log(`MCP scan: ${url.replace(KEY, KEY ? "***" : "")}  (mode: ${KEY ? "keyed" : "demo"})\n`);
+  console.log(`MCP scan: ${url}  (mode: ${KEY ? "keyed" : "demo"})\n`);
   const list = await rpc("tools/list", {});
   const tools = (list.result?.tools || []).map((t) => t.name);
   console.log(`registered tools: ${tools.length}`);

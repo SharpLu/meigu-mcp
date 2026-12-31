@@ -57,7 +57,7 @@ describe("koFetch demo fallback", () => {
 describe("koFetch error pass-through (no raw upstream body leaked)", () => {
   it.each([
     [401, "Authentication required"],
-    [403, "Access forbidden (check your plan)"],
+    [403, "Not open"],
     [404, "Not found"],
     [429, "Rate limit exceeded"],
     [500, "Upstream error"],
@@ -75,9 +75,9 @@ describe("koFetch error pass-through (no raw upstream body leaked)", () => {
 
   // ko-api's plan messages end in a link to a ko.io page meigu.io does not have.
   it.each([
-    ["This endpoint requires a paid plan. Upgrade at https://ko.io/pricing/", "This endpoint requires a paid plan."],
+    ["This endpoint requires a paid plan. Upgrade at https://ko.io/pricing/", ""],
     ["Missing or invalid API key. Get one at https://ko.io/console/keys/", "Missing or invalid API key."],
-    ["Rate limit exceeded. free plan allows 200 requests/day. Upgrade at https://ko.io/pricing/", "Rate limit exceeded. free plan allows 200 requests/day."],
+    ["Rate limit exceeded. free plan allows 200 requests/day. Upgrade at https://ko.io/pricing/", "Rate limit exceeded. This API key allows 200 requests/day."],
     ["Get a free API key at https://www.ko.io/console/keys/", ""],
     ["SEC did not publish: https://data.sec.gov/submissions/CIK1.json", "SEC did not publish: https://data.sec.gov/submissions/CIK1.json"],
     ["See https://meigu.io/methodology/ for coverage.", "See https://meigu.io/methodology/ for coverage."],
@@ -96,6 +96,6 @@ describe("koFetch error pass-through (no raw upstream body leaked)", () => {
     fetchMock.mockResolvedValue(errJson(403, { error: { code: "SIGNIN_REQUIRED", message: "Sign in (free) to see more rows." } }));
     const err = await koFetch({ baseUrl: "https://api.meigu.io", apiKey: "" }, "/x").catch((e: Error) => e) as Error;
     expect(err.message).not.toContain("Sign in (free)");
-    expect(err.message).toContain("Send an API key (Authorization: Bearer <your key>)");
+    expect(err.message).toContain("already has a key can send it (Authorization: Bearer <your key>)");
   });
 });

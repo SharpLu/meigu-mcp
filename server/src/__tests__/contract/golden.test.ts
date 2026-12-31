@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   shapeOf,
   diffShape,
+  keepKnownTypes,
   normalizeLine,
   rawValuesIn,
   textSkeleton,
@@ -158,6 +159,13 @@ describe("envelope shape", () => {
     expect(diffContract(a, b).join(" ")).toContain("content types");
   });
 
+  it("a re-pin keeps a known type when today's value is null, and nothing else", () => {
+    const known = shapeOf({ votes: "1", gone: "x", n: 1, rows: [{ a: 1 }], more: [1] });
+    const today = shapeOf({ votes: null, added: true, n: "1", rows: [{ a: null }], more: [] });
+    expect(keepKnownTypes(known, today)).toEqual(shapeOf({ votes: "1", added: true, n: "1", rows: [{ a: 1 }], more: [1] }));
+    expect(keepKnownTypes(shapeOf({ issuer: { a: 1 } }), shapeOf({ issuer: null }))).toEqual(shapeOf({ issuer: { a: 1 } }));
+  });
+
   it("never compares the rendered text as a value (shapeOf/diffShape sanity)", () => {
     expect(shapeOf({ a: "x" })).toEqual(shapeOf({ a: "totally different" }));
     expect(diffShape(shapeOf({ v: 1 }), shapeOf({ v: "1" }))).toEqual(["(root).v: expected number, got string"]);
@@ -263,7 +271,7 @@ describe("plan-gated tools are labelled, so nobody mistakes a 403 for coverage",
       const normal = f.cases.find((c) => c.name === "normal")!;
       expect(normal.contract.isError, `${tool}.normal should be the 403 gate`).toBe(true);
       const text = normal.contract.blocks[0].lines.join(" ");
-      expect(text, `${tool}.normal pins something other than the plan gate`).toContain("meigu.io API error (403)");
+      expect(text, `${tool}.normal pins something other than the plan gate`).toMatch(/meigu\.io API error \(403\)|^TEXT Access limit \(PLAN_REQUIRED\)/);
       expect(normal.why).toContain("PLAN GATE");
     }
   });

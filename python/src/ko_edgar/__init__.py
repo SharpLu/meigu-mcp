@@ -12,7 +12,7 @@ Quickstart (keyless demo mode)::
     for inst in ko.institutions.list(search="berkshire"):
         print(inst["name"], inst["portfolio_value"])
 
-Docs: https://ko.io/docs · Free API key: https://ko.io/console
+Docs: https://github.com/SharpLu/meigu-mcp
 """
 
 from ._version import __version__

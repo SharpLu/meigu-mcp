@@ -93,16 +93,16 @@ export function pagingLines(p: Paging): string[] {
     : null;
 
   if (p.continuation === "SIGNIN_REQUIRED" && p.has_more !== false) {
-    const cap = p.plan_row_cap !== null ? ` (keyless page cap: ${p.plan_row_cap} rows)` : "";
+    const cap = p.plan_row_cap !== null ? ` (page cap without an API key: ${p.plan_row_cap} rows)` : "";
     out.push(
-      `\n*Showing ${range ?? `${p.returned} rows`}${cap}. More rows exist, but keyless access ends at page 1: ` +
-      `page=${p.page + 1} returns SIGNIN_REQUIRED without an API key. Send an API key ` +
-      `(Authorization: Bearer <your key>) to page further.*`,
+      `\n*Showing ${range ?? `${p.returned} rows`}${cap}. More rows exist, but access without an API key ends at page 1: ` +
+      `page=${p.page + 1} returns SIGNIN_REQUIRED. A reader who already has a key can send it ` +
+      `(Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*`,
     );
     return out;
   }
   if (p.truncated_by_plan) {
-    out.push(`\n*This page was capped at ${p.plan_row_cap} rows by the caller's API plan.*`);
+    out.push(`\n*This page was capped at ${p.plan_row_cap} rows by meigu.io's access limit.*`);
   }
   if (p.has_more === true && p.next_page !== null) {
     out.push(`\n*Showing ${range ?? `${p.returned} rows`} -- use page=${p.next_page} for more.*`);
@@ -122,12 +122,12 @@ export function windowLine(meta: KoMeta, historyKnown = true): string | null {
   const basis = sw.date_basis ? `${sw.date_basis} ` : "";
   const period = sw.effective_period ? ` (period ${sw.effective_period})` : "";
   return (
-    `*Free-plan window: ${basis}${sw.window_start} to ${sw.window_end ?? "today"}${period}. ` +
-    (historyKnown ? `Earlier data exists and requires Pro -- it is not absent.*` : `History outside this Free window requires Pro.*`)
+    `*Open window: ${basis}${sw.window_start} to ${sw.window_end ?? "today"}${period}. ` +
+    (historyKnown ? `Earlier data exists but is not open here -- it is not absent.*` : `History outside this window is not open here.*`)
   );
 }
 
-/** The plan-limit block for structuredContent (null for a paid caller). */
+/** The plan-limit block for structuredContent (null when no limit applied). */
 export function planLimitOf(meta: KoMeta): Record<string, string | number | boolean | null> | null {
   const sw = meta.softwall;
   if (!sw) return null;

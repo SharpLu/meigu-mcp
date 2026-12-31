@@ -2,8 +2,8 @@
 
 The question every 13F season: which institutions are accumulating a stock,
 and is the smart money adding or trimming? This pulls the top institutional
-holders of NVDA and the aggregate accumulation/distribution trend across
-recent quarters.
+holders of NVDA and the aggregate accumulation/distribution of the latest
+quarter (earlier quarters are not open at present).
 
 Run it (no API key needed — demo mode):
 
@@ -28,8 +28,8 @@ def main() -> None:
         value = float(h.get("holding_value") or 0)
         print(f"  {h.get('name', '?'):<50} ${value / 1e9:>8.2f}B  {h.get('action', '')}")
 
-    print(f"\n=== Institutional activity in {TICKER}, last 8 quarters ===\n")
-    activity = ko.stocks.activity(TICKER, quarters=8)
+    print(f"\n=== Institutional activity in {TICKER}, latest quarter ===\n")
+    activity = ko.stocks.activity(TICKER, quarters=1)
     trend = activity.data.get("trend", []) if isinstance(activity.data, dict) else []
     for q in trend:
         net = float(q.get("netValue") or 0)

@@ -2,9 +2,9 @@
   "tool": "sec_get_filing_document",
   "planGated": true,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:51664",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -15,7 +15,7 @@
         "cik": "320193",
         "accession_no": "0000320193-25-000079"
       },
-      "why": "PLAN GATE, NOT DATA. The free-tier path. Until 2026-09-26 an UNSIGNED link and \"(excerpt unavailable: 403)\" inside a SUCCESS envelope (audit warning 7); both legs are paid upstream, so it is now an isError plan-limit answer naming Pro -- the retired filing-document-plan-undeclared defect.",
+      "why": "PLAN GATE, NOT DATA. The free-tier path. Until 2026-09-26 an UNSIGNED link and \"(excerpt unavailable: 403)\" inside a SUCCESS envelope (audit warning 7); both legs are paid upstream, so it is now an isError plan-limit answer saying it is not open -- the retired filing-document-plan-undeclared defect.",
       "contract": {
         "envelope": {
           "id": "number",
@@ -37,7 +37,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT API plan limit (PLAN_REQUIRED): sec_get_filing_document requires a paid API plan (Pro). This caller is on the Free plan or keyless, so neither the signed link nor the excerpt can be served -- this is a plan limit, not a missing document. sec_list_filings and sec_get_filing_index work on every plan; SEC's own copy is on <URL> Upstream said: meigu.io API error (403): Access forbidden (check your plan): Source filing documents require Pro. [PLAN_REQUIRED] This endpoint is not included in the caller's API plan; it is a plan limit, not missing data."
+              "TEXT Access limit (PLAN_REQUIRED): meigu.io does not open filing documents here at present, neither the signed link nor the excerpt. This is an access limit, not a missing document. meigu.io is free and sells no plan that adds it; an account does not add it either. sec_list_filings and sec_get_filing_index are open; SEC's own copy is on <URL>"
             ],
             "tables": []
           }
@@ -73,7 +73,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT API plan limit (PLAN_REQUIRED): sec_get_filing_document requires a paid API plan (Pro). This caller is on the Free plan or keyless, so neither the signed link nor the excerpt can be served -- this is a plan limit, not a missing document. sec_list_filings and sec_get_filing_index work on every plan; SEC's own copy is on <URL> Upstream said: meigu.io API error (403): Access forbidden (check your plan): Source filing documents require Pro. [PLAN_REQUIRED] This endpoint is not included in the caller's API plan; it is a plan limit, not missing data."
+              "TEXT Access limit (PLAN_REQUIRED): meigu.io does not open filing documents here at present, neither the signed link nor the excerpt. This is an access limit, not a missing document. meigu.io is free and sells no plan that adds it; an account does not add it either. sec_list_filings and sec_get_filing_index are open; SEC's own copy is on <URL>"
             ],
             "tables": []
           }

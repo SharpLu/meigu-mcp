@@ -312,8 +312,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
   defineTool(server, 
     "get_stock_activity",
     "Get institutional buying/selling activity trend for a stock over multiple quarters. Shows how many institutions are buying vs selling, net share changes, and value flows — useful for detecting accumulation or distribution patterns. " +
-      "Plan limits: Free/keyless access covers the latest 13F quarter only; the multi-quarter trend requires Pro. " +
-      "Omit `quarters` to get the most your plan allows. structuredContent carries the exact net shares/values. " +
+      "Open data: the latest 13F quarter only; the multi-quarter trend is not open here. " +
+      "Omit `quarters` to get what is open. structuredContent carries the exact net shares/values. " +
       "Each quarter carries meigu.io's comparability state (comparable / split_adjusted with its split factor / " +
       "not_comparable / first_reported): a null share or value flow means UNKNOWN (withheld), never zero.",
     {
@@ -325,8 +325,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         .max(40)
         .optional()
         .describe(
-          "Number of quarters to return. Omit for the plan default (Pro: 8 = 2 years; Free/keyless: the latest " +
-          "quarter only). An explicit value above what your plan allows returns a plan-limit error."
+          "Number of quarters to return. Omit for what is open (the latest quarter). " +
+          "A larger value returns an access-limit error."
         ),
     },
     async ({ ticker, quarters }) => {
@@ -349,7 +349,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           env = asEnvelope<ActivityResponse>(
             await koFetch<unknown>(config, path, { type: "activity" }, { envelope: true }),
           );
-          planNote = `Your API plan allows fewer than the default ${DEFAULT_ACTIVITY_QUARTERS} quarters; returned the plan maximum.`;
+          planNote = `Fewer than the default ${DEFAULT_ACTIVITY_QUARTERS} quarters are open here; returned what is open.`;
         } else {
           throw e;
         }
@@ -373,7 +373,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
 
       const trend = Array.isArray(data.trend) ? data.trend : [];
       if (!planNote && env.meta.softwall && asked === undefined) {
-        planNote = "Free plan / keyless access: latest 13F quarter only; the multi-quarter trend requires Pro.";
+        planNote = "Open data: the latest 13F quarter only; the multi-quarter trend is not open here.";
       }
 
       // equity_filer_baseline (`changes`, PLAN_DATA 1.2 / 2A) is ADDITIVE: when
@@ -576,7 +576,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       const w = windowLine(env.meta);
       if (w) lines.push("", w);
       if (env.meta.softwall?.truncated) {
-        lines.push(`*This series was capped at ${env.meta.softwall.row_cap} rows by the caller's API plan; the summary covers only the rows returned.*`);
+        lines.push(`*This series was capped at ${env.meta.softwall.row_cap} rows by meigu.io's access limit; the summary covers only the rows returned.*`);
       }
 
       return {

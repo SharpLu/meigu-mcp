@@ -180,7 +180,7 @@ export const CASES = [
       { name: 'normal', arguments: { ticker: 'AAPL' },
         why: 'Summary bullets plus the quarterly-trend table. EVAL_CODEX_TECH #6: the old default quarters=8 is a ' +
              '403 for a keyless caller; the default now omits `quarters` so ko-api injects the plan maximum, and ' +
-             'the answer says the multi-quarter trend is Pro.' },
+             'the answer says the multi-quarter trend is not open.' },
       { name: 'empty', arguments: { ticker: NO_SUCH_TICKER }, why: 'Soft sentence, no table.' },
       { name: 'error', arguments: { ticker: 'AAPL', quarters: 99 }, why: 'Above the quarters clamp (max 40).' },
     ],
@@ -320,7 +320,7 @@ export const CASES = [
       { name: 'normal', arguments: { cik: APPLE_CIK, accession_no: APPLE_10K },
         why: 'PLAN GATE, NOT DATA. The free-tier path. Until 2026-09-26 an UNSIGNED link and "(excerpt unavailable: 403)" inside a ' +
              'SUCCESS envelope (audit warning 7); both legs are paid upstream, so it is now an isError plan-limit ' +
-             'answer naming Pro -- the retired filing-document-plan-undeclared defect.' },
+             'answer saying it is not open -- the retired filing-document-plan-undeclared defect.' },
       { name: 'empty', arguments: { cik: APPLE_CIK, accession_no: APPLE_10K, file: 'nosuchfile.htm' },
         why: 'A file that is not in the filing. Keyless, the paid legs refuse before the file is looked up, so ' +
              'this is the same plan-limit isError as `normal`.' },
@@ -335,7 +335,7 @@ export const CASES = [
              'buybacks, dividends; internal#374); keyless, the soft wall keeps only the latest statement and the answer says so.' },
       { name: 'plan_limit', arguments: { ticker: 'AAPL', period_type: 'annual' },
         why: 'EVAL_CODEX_TECH #4: keyless annual is emptied by the soft wall (annual: []). It used to render ' +
-             '"No financial data found for AAPL." in a success envelope; it is now an isError naming Pro.' },
+             '"No financial data found for AAPL." in a success envelope; it is now an isError saying it is not open.' },
       { name: 'empty', arguments: { ticker: NO_SUCH_TICKER }, why: 'Upstream 404 as isError.' },
       { name: 'error', arguments: { ticker: 'AAPL', period_type: 'monthly' },
         why: 'Outside the period_type enum -- zod -32602 listing the two allowed values.' },
@@ -390,7 +390,7 @@ export const CASES = [
              '(SIGNIN_REQUIRED instead of "use page=2"). Also carries this tool\'s populated-table contract, ' +
              'since the recorded `normal` case is excluded above.' },
       { name: 'plan_limit', arguments: { ticker: 'GME', days: 1825 },
-        why: 'The old truncation arguments, kept for what they now demonstrate: a window past the Free plan is ' +
+        why: 'The old truncation arguments, kept for what they now demonstrate: a window past what is open is ' +
              'an isError that names PLAN_REQUIRED, the parameter and the window -- not an empty table.' },
     ],
   },

@@ -48,7 +48,7 @@ ko = KoClient(api_key="ko_live_...")   # or set KO_API_KEY env var
 from ko_edgar import AsyncKoClient
 
 async with AsyncKoClient() as ko:
-    result = await ko.stocks.activity("NVDA", quarters=8)
+    result = await ko.stocks.activity("NVDA", quarters=1)
 ```
 
 ## Pagination
@@ -65,16 +65,16 @@ for trade in paginate(ko.congress.trades, ticker="NVDA", per_page=100):
 
 Every method returns an `ApiResult`: iterate it for rows, or use
 `result.data` / `result.meta` for the raw envelope. `result.truncated` tells
-you when the plan's row cap trimmed the response.
+you when a row cap trimmed the response.
 
 ```python
 from ko_edgar import KoClient, PlanRequiredError, RateLimitError
 
 ko = KoClient()
 try:
-    yields = ko.macro.treasury_yields(days=90)   # requires Pro
+    yields = ko.macro.treasury_yields(days=90)
 except PlanRequiredError:
-    print("macro data needs a Pro plan")
+    print("macro data is not open at present")
 except RateLimitError as e:
     print(f"quota resets in {e.retry_after}s")
 ```
@@ -99,7 +99,7 @@ ko.get("/api/v1/exec-compensation", ticker="AAPL", ceo_only=True)
   is live. Rows carry their source credit in `source.attribution`.
 - **Added** `gov_contracts` (sync and async): `company()`, `transactions()`, `search()`,
   `companies()` and `coverage()` for U.S. federal prime-contract obligations (USAspending,
-  FY2015+). Amounts stay exact decimal strings; Free covers the trailing 92 days, history is Pro.
+  FY2015+). Amounts stay exact decimal strings; the trailing 92 days are open.
 - **Removed** the `party` argument from `congress.trades()` (sync and async).
   The API has no party filter; the argument was sent and silently ignored,
   returning trades from every party. Filter by `chamber`, `ticker` or member
@@ -141,9 +141,9 @@ async with AsyncKoClient() as ko:
 The async namespace has the same five methods and arguments. Use `from_` for the REST `from` parameter.
 
 Use one window form: period, fiscal year, or from/to. Omitting it uses the API default.
-Free access covers the trailing 92 days. History requires Pro.
+The trailing 92 days are open; earlier history is not open at present.
 Amounts stay exact two-decimal strings, including negative obligations and large values.
 For arithmetic, use a decimal library. Do not cast amounts to binary floating point.
 Award queries retain `meta.identity`, `meta.scope`, `meta.refreshed_at`, and `meta.caveats` even when `data` is empty.
-Award context is issuer-scoped: metadata from this company's latest attributed action; attributed totals are plan-gated.
+Award context is issuer-scoped: metadata from this company's latest attributed action; attributed totals are not open at present.
 Automatic links cover companies listed today, plus reviewed links. No link is not proof of no contracts.

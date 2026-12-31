@@ -53,7 +53,10 @@ function refuse(input: string, candidates: Array<{ ticker: string; company: stri
   const text = candidates.length === 0
     ? `NOT ANSWERED: "${input}" is not a ticker symbol or an exact company name meigu.io knows. Use the search tool to find the ticker.`
     : [
-        `NOT ANSWERED: "${input}" is not exactly one listed security, so no data is returned. Do not pick one for the user: ask which is meant, then call again with its ticker.`,
+        `NOT ANSWERED: "${input}" is not exactly one listed security, so no data is returned. ` +
+          (candidates.length === 1
+            ? "The one found is below: confirm with the user that it is the one meant, then call again with its ticker."
+            : "Do not pick one for the user: ask which is meant, then call again with its ticker."),
         "",
         "| Ticker | Company | Note |",
         "|--------|---------|------|",

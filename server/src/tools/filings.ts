@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
-import { koFetch, KoApiError, KO_FETCH_TIMEOUT_MS, type KoConfig } from "../ko-fetch.js";
+import { koFetch, KoApiError, NOT_SOLD, KO_FETCH_TIMEOUT_MS, type KoConfig } from "../ko-fetch.js";
 import { str, int } from "../paging.js";
 import { FILINGS_LIST_OUTPUT, FILING_INDEX_OUTPUT, FILING_DOCUMENT_OUTPUT } from "../output-schemas.js";
 
@@ -104,8 +104,8 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
   defineTool(server, 
     "sec_get_filing_document",
     "Get a source document from a SEC filing, served by meigu.io. Returns a meigu.io LINK to the rendered document (open in a browser) plus, optionally, an extracted text excerpt. Never returns the whole file — for full content, open the link or request a specific section. " +
-      "Requires a paid API plan (Pro): on Free or keyless access the call returns an explicit plan-limit error. " +
-      "Use sec_list_filings / sec_get_filing_index (open on every plan) to find filings and their files.",
+      "Not open here at present: the call returns an access-limit error. " +
+      "Use sec_list_filings / sec_get_filing_index (both open) to find filings and their files.",
     {
       cik: z.string().max(200).describe("Company CIK number"),
       accession_no: z.string().max(200).describe("Accession number, e.g. '0000320193-23-000106'"),
@@ -154,7 +154,7 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
         if (e instanceof KoApiError && (e.status === 401 || e.status === 403)) planDenied = e.message;
         else shareFailure = e instanceof Error ? e.message : String(e);
       }
-      if (!shareOk) linkNote = " *(unsigned link — requires a paid API key to open)*";
+      if (!shareOk) linkNote = " *(unsigned link: it does not open in a browser)*";
 
       const lines = [
         `## SEC Filing Document`,
@@ -190,7 +190,7 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
           } else {
             excerptStatus = "unavailable";
             if (res.status === 401 || res.status === 403) {
-              planDenied ??= `meigu.io API error (${res.status}): excerpt refused (paid plan required)`;
+              planDenied ??= `meigu.io API error (${res.status}): excerpt refused (not open)`;
             }
             excerptFailure = `meigu.io API error (${res.status})`;
             lines.push(`\n*(excerpt unavailable: ${res.status})*`);
@@ -204,7 +204,7 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
 
       const usable = shareOk || excerptStatus === "ok";
       if (!usable) {
-        if (planDenied) return planLimitResult(planDenied);
+        if (planDenied) return planLimitResult();
         return {
           isError: true,
           content: [{
@@ -237,16 +237,16 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
   );
 }
 
-function planLimitResult(upstream: string) {
+function planLimitResult() {
   return {
     isError: true,
     content: [{
       type: "text" as const,
       text:
-        "API plan limit (PLAN_REQUIRED): sec_get_filing_document requires a paid API plan (Pro). " +
-        "This caller is on the Free plan or keyless, so neither the signed link nor the excerpt can be served -- " +
-        "this is a plan limit, not a missing document. sec_list_filings and sec_get_filing_index work on every plan; " +
-        `SEC's own copy is on https://www.sec.gov/. Upstream said: ${upstream}`,
+        "Access limit (PLAN_REQUIRED): meigu.io does not open filing documents here at present, neither the signed link nor " +
+        `the excerpt. This is an access limit, not a missing document. ${NOT_SOLD} ` +
+        "sec_list_filings and sec_get_filing_index are open; " +
+        `SEC's own copy is on https://www.sec.gov/.`,
     }],
   };
 }

@@ -2,9 +2,9 @@
   "tool": "get_insider_trades",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -61,6 +61,8 @@
                   "all_value_disposed": "string",
                   "first_filed_date": "string",
                   "form4_lines": "number",
+                  "is_director": "boolean",
+                  "is_ten_percent_owner": "boolean",
                   "last_filed_date": "string",
                   "officer_title": "string",
                   "person_cik": "string",
@@ -107,12 +109,12 @@
               "H2 Insider Trades — AAPL (period <VAL>",
               "TEXT **Security:** AAPL -- Apple (苹果)",
               "TEXT *Grain: one row per insider per trade date, AGGREGATING every Form <VAL> line that day (`Lines`). P/S = SEC codes P (purchase) / S (sale), open market or private; dollar totals cover priced lines only and say so when lines are unpriced. All acquired/disposed also count grants, option/RSU exercises (M), shares withheld for tax (F), gifts (G), etc. -- never read those as a sale decision. For the individual lines, call again with executive_cik = the insider's CIK.*",
-              "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
               "THEAD Date | Insider (CIK) | Title | Lines | Code P Bought (sh / $) | Code S Sold (sh / $) | All Acquired (sh) | All Disposed (sh / $) | Owned After",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
             ],
             "tables": [
               {
@@ -210,12 +212,12 @@
               "H2 Form <VAL> Transactions — AAPL · insider CIK <VAL>",
               "TEXT **Security:** AAPL -- Apple (苹果)",
               "TEXT *Grain: one row per Form <VAL> transaction line (newest first). Code = SEC transaction code; P (purchase) and S (sale) are open-market or private purchases/sales; every other code is a grant, exercise, withholding, gift or other non-sale event.*",
-              "TEXT *Free-plan window: filing_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: filing_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
               "THEAD Date | Code | Meaning | Security | Deriv. | Acq/Disp | Shares | Price | Value | Owned After",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
             ],
             "tables": [
               {
@@ -298,9 +300,9 @@
               "H2 Insider Trades — ZZZQQ (period <VAL>",
               "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean",
               "TEXT *Grain: one row per insider per trade date, AGGREGATING every Form <VAL> line that day (`Lines`). P/S = SEC codes P (purchase) / S (sale), open market or private; dollar totals cover priced lines only and say so when lines are unpriced. All acquired/disposed also count grants, option/RSU exercises (M), shares withheld for tax (F), gifts (G), etc. -- never read those as a sale decision. For the individual lines, call again with executive_cik = the insider's CIK.*",
-              "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
-              "TEXT No insider trades found for ZZZQQ in period <VAL> inside the Free-plan window."
+              "TEXT No insider trades found for ZZZQQ in period <VAL> inside the open window."
             ],
             "tables": []
           }

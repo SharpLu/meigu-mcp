@@ -2,9 +2,9 @@
   "tool": "list_insider_traders",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -60,6 +60,8 @@
                   "all_value_disposed": "string",
                   "company_name": "string",
                   "form4_lines": "number",
+                  "is_director": "boolean",
+                  "is_ten_percent_owner": "boolean",
                   "officer_title": "null",
                   "person_cik": "string",
                   "person_name": "string",
@@ -83,13 +85,13 @@
             "lines": [
               "H2 Insider Traders — Page <VAL>",
               "TEXT *Grain: one row per insider per trade date. P/S = SEC codes P (purchase) / S (sale), open market or private; All Disposed also counts tax withholding, gifts and other non-market dispositions.*",
-              "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "TEXT *\"Cook\" is only part of a longer word in these names, so they are other people: Cooke Shane.*",
               "BLANK",
               "THEAD Ticker | Company | Person (CIK) | Title | Trade Date | Lines | Code P Bought $ | Code S Sold $ | All Disposed $ | Shares Owned",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
             ],
             "tables": [
               {
@@ -172,7 +174,7 @@
             "lines": [
               "H2 Insider Traders — Page <VAL>",
               "TEXT *Grain: one row per insider per trade date. P/S = SEC codes P (purchase) / S (sale), open market or private; All Disposed also counts tax withholding, gifts and other non-market dispositions.*",
-              "TEXT *Free-plan window: trade_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
               "TEXT No insider trade found for \"zzzqqq\". This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first)."
             ],

@@ -33,8 +33,8 @@ export const PAGING = z
     total_count: Int.describe("Total rows matching the request, when meigu.io reported it"),
     has_more: z.boolean().nullable().describe("null = a full page came back and more MAY exist"),
     next_page: Int.describe("Next page THIS caller can open; null when there is none (or sign-in is required)"),
-    continuation: Str.describe("SIGNIN_REQUIRED = page>1 needs an API key"),
-    plan_row_cap: Int.describe("Row cap the caller's plan applied to this page, if any"),
+    continuation: Str.describe("SIGNIN_REQUIRED = page>1 needs an API key (meigu.io has no page that creates one yet)"),
+    plan_row_cap: Int.describe("Row cap applied to this page, if any"),
     truncated_by_plan: z.boolean().describe("True when the plan's row cap withheld rows from this page"),
   })
   .describe("Paging state reconciled from meigu.io meta.total_count and meta.softwall");
@@ -51,7 +51,7 @@ export const PLAN_LIMIT = z
     continuation: Str,
   })
   .nullable()
-  .describe("The Free/keyless plan limits meigu.io applied to this answer (null for paid callers)");
+  .describe("The access limits meigu.io applied to this answer (null when none was)");
 
 // ── get_insider_trades ──────────────────────────────────────────────────────
 export const INSIDER_TRADES_OUTPUT = {
@@ -68,6 +68,8 @@ export const INSIDER_TRADES_OUTPUT = {
       person_cik: Str,
       person_name: Str,
       officer_title: Str.optional(),
+      is_director: z.boolean().nullable().optional().describe("The insider reported being a director (an officer can also be one); null = not reported; absent on form4_transaction_line rows"),
+      is_ten_percent_owner: z.boolean().nullable().optional().describe("The insider reported owning more than 10% of a class of the company's stock; null = not reported; absent on form4_transaction_line rows"),
       // form4_transaction_line grain
       transaction_code: Str.optional(),
       code_meaning: Str.optional(),
@@ -344,7 +346,7 @@ export const STOCK_FINANCIALS_OUTPUT = {
       free_cash_flow: Dec.describe("operating_cashflow - capex, exact; only when both are non-null and capex >= 0, otherwise null (never computed from a missing or negative value)"),
     }),
   ),
-  plan_note: Str.describe("Set when the caller's plan limited which periods were returned"),
+  plan_note: Str.describe("Set when an access limit decided which periods were returned"),
   plan_limit: PLAN_LIMIT,
 };
 
@@ -426,7 +428,10 @@ export const INSIDER_TRADERS_OUTPUT = {
   role: z.string(),
   grain: z.literal("insider_trade_date"),
   rows: z.array(z.object({
-    ticker: Str, company_name: Str, person_cik: Str, person_name: Str, officer_title: Str, trade_date: Str,
+    ticker: Str, company_name: Str, person_cik: Str, person_name: Str, officer_title: Str,
+    is_director: z.boolean().nullable().describe("Reported being a director; null = not reported"),
+    is_ten_percent_owner: z.boolean().nullable().describe("Reported owning more than 10% of a class of the company's stock; null = not reported"),
+    trade_date: Str,
     form4_lines: Int,
     ps_value_bought: Dec.describe("Code P lines (open-market or private purchase), priced lines only"),
     ps_value_sold: Dec.describe("Code S lines (open-market or private sale), priced lines only"),
@@ -502,7 +507,7 @@ export const FILING_DOCUMENT_OUTPUT = {
   file: Str,
   link: z.object({
     url: z.string(),
-    signed: z.boolean().describe("true = meigu.io-signed, expiring link a browser can open; false = needs a paid API key"),
+    signed: z.boolean().describe("true = meigu.io-signed, expiring link a browser can open; false = the link does not open in a browser"),
     expires_at: Str,
   }),
   excerpt: z.object({

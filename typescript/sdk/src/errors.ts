@@ -34,7 +34,7 @@ export class KoError extends Error {
 /** 401 — missing or invalid API key (`INVALID_API_KEY`). */
 export class AuthenticationError extends KoError {}
 
-/** 403 — endpoint requires a higher plan (`PLAN_REQUIRED`). */
+/** 403 — this data is not open (`PLAN_REQUIRED`). */
 export class PlanRequiredError extends KoError {}
 
 /** 404 — resource not found (`NOT_FOUND`). */

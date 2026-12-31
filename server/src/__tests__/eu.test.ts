@@ -252,7 +252,7 @@ describe("EU lists: proxy contract", () => {
     const meta = { ...META(60), softwall: { window_start: "2026-07-12", window_end: "2026-10-12", date_basis: "disclosure", row_cap: 25, continuation: "SIGNIN_REQUIRED" } };
     mock.mockResolvedValue({ data: [PDMR()], meta } as never);
     const t = textOf(await call("get_eu_insider_dealings", { country: "se", page: 1, limit: 25 }));
-    expect(t).toMatch(/Free-plan window/);
+    expect(t).toMatch(/inside the open window|Open window/);
     expect(t).toMatch(/SIGNIN_REQUIRED/);
     expect(t).not.toMatch(/use page=2/);
   });
@@ -289,13 +289,13 @@ describe("get_eu_issuer", () => {
     mock.mockResolvedValue({ ...b, meta: { ...b.meta, rows_per_dataset: 100, softwall: { truncated: true, row_cap: 25 } } } as never);
     const t = textOf(await call("get_eu_issuer", { country: "se", issuer: "lei:549300UINV5RINHGMG07" }));
     expect(t).toContain("Newest rows per dataset (up to 100 each)");
-    expect(t).toContain("Keyless access caps each list at 25 rows; more rows may exist. Send an API key");
+    expect(t).toContain("Without an API key each list is capped at 25 rows; more rows may exist.");
 
     mock.mockReset();
     mock.mockResolvedValue({ ...b, meta: { country: "SE", live_datasets: ["pdmr_dealings"] } } as never);
     const t2 = textOf(await call("get_eu_issuer", { country: "se", issuer: "lei:549300UINV5RINHGMG07" }));
     expect(t2).toContain("*Newest rows per dataset, matched");
-    expect(t2).not.toMatch(/up to \d+ each|Keyless access caps/);
+    expect(t2).not.toMatch(/up to \d+ each|Without an API key each list/);
   });
 
   it("UK: short positions are 'not offered', not pending", async () => {
