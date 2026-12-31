@@ -72,28 +72,26 @@ describe("get_crypto_holder", () => {
     });
     const t = tools().get("get_crypto_holder")!;
     const out = textOf(await t.handler({ institution: "1512857" }));
-    expect(mock.mock.calls[0][1]).toBe("/api/v1/crypto/holder/1512857");
+    expect(mock.mock.calls.at(-1)![1]).toBe("/api/v1/crypto/holder/1512857");
     expect(out).toContain("Brevan Howard");
     expect(out).toContain("IBIT");
     expect(out).toContain("ADDED");
   });
 
   it("a name that matches nothing is 'not found' only after a successful lookup", async () => {
-    mock.mockResolvedValueOnce([]); // /institutions?search= answered: zero matches
+    mock.mockResolvedValue([]); // both lookups answered: zero matches
     const t = tools().get("get_crypto_holder")!;
     const r = await t.handler({ institution: "not-a-cik" });
-    expect(mock).toHaveBeenCalledTimes(1);
-    expect(mock.mock.calls[0][1]).toBe("/api/v1/institutions");
-    expect(textOf(r)).toMatch(/numeric CIK/i);
-    expect(r.structuredContent).toMatchObject({ cik: null, positions: [] });
+    expect(mock.mock.calls.map((c) => c[1])).toEqual(["/api/v1/institutions", "/api/v1/search"]);
+    expect(textOf(r)).toMatch(/^NOT ANSWERED: no institution found/);
+    expect(r.structuredContent).toMatchObject({ status: "not_found", cik: null, positions: null });
   });
 
-  it("accepts the explicit 'CIK <digits>' form without a lookup", async () => {
+  it("accepts the explicit 'CIK <digits>' form as that CIK", async () => {
     mock.mockResolvedValue({ institution: { cik: "1512857" }, positions: [], history: [] });
     const t = tools().get("get_crypto_holder")!;
     await t.handler({ institution: "CIK 1512857" });
-    expect(mock).toHaveBeenCalledTimes(1);
-    expect(mock.mock.calls[0][1]).toBe("/api/v1/crypto/holder/1512857");
+    expect(mock.mock.calls.at(-1)![1]).toBe("/api/v1/crypto/holder/1512857");
   });
 
   it("digits inside a name are not a CIK: 'Point72 Asset Management' resolves by name, never /holder/72", async () => {
@@ -106,7 +104,7 @@ describe("get_crypto_holder", () => {
     expect(mock.mock.calls[0][2]).toMatchObject({ search: "Point72 Asset Management" });
     expect(mock.mock.calls[1][1]).toBe("/api/v1/crypto/holder/1603466");
     expect(mock.mock.calls.map((c) => c[1])).not.toContain("/api/v1/crypto/holder/72");
-    expect(out).toContain("Interpreted \"Point72 Asset Management\" as Point72 Asset Management, L.P. (CIK 1603466)");
+    expect(out).toContain("**Filer:** Point72 Asset Management, L.P. -- Steve Cohen (史蒂夫·科恩) -- CIK 1603466");
   });
 
   it("a slug is looked up by name (the holder route takes only a CIK), not stripped to its digits", async () => {

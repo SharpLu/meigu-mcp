@@ -23,6 +23,7 @@ const Dec = z
 
 const Str = z.string().nullable();
 const Int = z.number().int().nullable();
+const COMPANY = Str.describe("The company behind the symbol; null = meigu.io has no company on file for it (check the symbol)");
 
 export const PAGING = z
   .object({
@@ -55,6 +56,7 @@ export const PLAN_LIMIT = z
 // ── get_insider_trades ──────────────────────────────────────────────────────
 export const INSIDER_TRADES_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   grain: z
     .enum(["insider_trade_date", "form4_transaction_line"])
     .describe("insider_trade_date = one row per insider per day, aggregating that day's Form 4 lines; form4_transaction_line = one row per line"),
@@ -121,10 +123,27 @@ export const INSIDER_TRADES_OUTPUT = {
   plan_limit: PLAN_LIMIT,
 };
 
+// ── who an answer is about ──────────────────────────────────────────────────
+const FILER = z.object({
+  cik: z.string(), name: Str, person: Str,
+  latest_quarter: Str.describe("Latest 13F quarter on file; null = not stated by the lookup (see the answer's own quarter)"),
+  portfolio_value: Dec,
+  reporting_now: z.boolean().nullable().describe("false = this filer has stopped reporting"),
+});
+const RESOLUTION = {
+  status: z.enum(["answered", "choose", "not_found"])
+    .describe("choose = the name is not exactly one filer: nothing was answered, ask the user to pick from candidates"),
+  filer: FILER.nullable().describe("The filer this answer is about"),
+  candidates: z.array(FILER),
+};
+const PERSON_CANDIDATES = z.array(z.object({ name: z.string(), slug: Str, trades: Int }))
+  .describe("Set when the name is not exactly one member: nothing was answered, ask the user which one");
+
 // ── get_institution_holdings ────────────────────────────────────────────────
 export const INSTITUTION_HOLDINGS_OUTPUT = {
   requested: z.string().describe("The institution identifier the caller passed"),
-  requested_cik: Str.describe("The CIK/slug the request was made for"),
+  ...RESOLUTION,
+  requested_cik: Str.describe("The CIK the request was made for"),
   resolved_cik: Str.describe("The CIK meigu.io answered for (the family's canonical CIK at family grain)"),
   entity_grain: z
     .enum(["filer", "family", "unknown"])
@@ -165,7 +184,7 @@ export const INSTITUTION_HOLDINGS_OUTPUT = {
       has_option_legs: z.boolean().nullable(),
       reported_by_members: Int,
     }),
-  ),
+  ).nullable().describe("null = not answered (see status); [] = answered, and there are none"),
   paging: PAGING,
   plan_limit: PLAN_LIMIT,
 };
@@ -173,6 +192,7 @@ export const INSTITUTION_HOLDINGS_OUTPUT = {
 // ── get_stock_holders ───────────────────────────────────────────────────────
 export const STOCK_HOLDERS_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   quarter_date: Str,
   position_basis: Str,
   position_basis_note: Str,
@@ -280,6 +300,7 @@ const ACTIVITY_ROW = z.object({
 
 export const STOCK_ACTIVITY_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   quarters_requested: Int.describe("null = the plan default was used"),
   quarters_returned: z.number().int(),
   latest: ACTIVITY_ROW.extend({
@@ -297,6 +318,7 @@ export const STOCK_ACTIVITY_OUTPUT = {
 // ── get_stock_financials ────────────────────────────────────────────────────
 export const STOCK_FINANCIALS_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   period_type: z.enum(["quarterly", "annual"]),
   periods: z.array(
     z.object({
@@ -329,6 +351,7 @@ export const STOCK_FINANCIALS_OUTPUT = {
 // ── get_ftd_data ────────────────────────────────────────────────────────────
 export const FTD_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   measure: z
     .literal("outstanding_fail_balance")
     .describe("Each quantity is the balance of fails outstanding on that settlement date -- not new fails that day; never sum across dates"),
@@ -355,6 +378,8 @@ const Bool = z.boolean().nullable();
 
 export const LIST_INSTITUTIONS_OUTPUT = {
   search: Str,
+  exact_matches: z.array(z.object({ cik: z.string(), name: Str, person: Str }))
+    .describe("Well-known investors whose name is exactly the search text; rows are only similar"),
   rows: z.array(z.object({
     cik: Str, name: Str, slug: Str, rank: Int, category: Str,
     portfolio_value: Dec, stock_count: Int,
@@ -365,6 +390,7 @@ export const LIST_INSTITUTIONS_OUTPUT = {
 
 export const STOCK_PROFILE_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   stock: z.object({
     sector: Str, industry: Str, market_cap: Dec, current_price: Dec, price_date: Str, previous_close: Dec,
     fifty_two_week_high: Dec, fifty_two_week_low: Dec, pe_ratio: Dec, eps: Dec, beta: Dec,
@@ -380,6 +406,7 @@ export const STOCK_PROFILE_OUTPUT = {
 const OHLCV = z.object({ date: Str, open: Dec, high: Dec, low: Dec, close: Dec, volume: Dec });
 export const STOCK_PRICE_OUTPUT = {
   ticker: z.string(),
+  company: COMPANY,
   period: z.string(),
   days_requested: z.number().int(),
   rows_returned: z.number().int(),
@@ -394,6 +421,8 @@ export const STOCK_PRICE_OUTPUT = {
 
 export const INSIDER_TRADERS_OUTPUT = {
   search: Str,
+  candidates: z.array(z.object({ name: z.string(), person_cik: Str, tickers: z.array(z.string()) }))
+    .describe("People whose filed name is close to a search that matched nobody: nothing was answered for them"),
   role: z.string(),
   grain: z.literal("insider_trade_date"),
   rows: z.array(z.object({
@@ -415,20 +444,25 @@ const CONGRESS_ROW = z.object({
 });
 export const CONGRESS_TRADES_OUTPUT = {
   filters: z.object({ chamber: Str, ticker: Str, search: Str, sort: Str }),
-  rows: z.array(CONGRESS_ROW),
-  paging: PAGING,
+  candidates: PERSON_CANDIDATES,
+  rows: z.array(CONGRESS_ROW).nullable().describe("null = not answered (see candidates)"),
+  paging: PAGING.nullable(),
   plan_limit: PLAN_LIMIT,
 };
 export const CONGRESS_MEMBER_OUTPUT = {
   member: z.string(),
+  answered_member: Str.describe("The member this answer is about, as filed"),
   coverage: z.object({ paper_filings: z.number().nullable(), note: z.string().nullable() }).nullable(),
-  rows: z.array(CONGRESS_ROW),
-  paging: PAGING,
+  candidates: PERSON_CANDIDATES,
+  rows: z.array(CONGRESS_ROW).nullable().describe("null = not answered (see candidates)"),
+  paging: PAGING.nullable(),
   plan_limit: PLAN_LIMIT,
 };
 
 export const SEARCH_OUTPUT = {
   query: z.string(),
+  exact_matches: z.array(z.object({ kind: z.enum(["investor", "congress_member", "stock"]), name: z.string(), firm: Str, id: z.string() }))
+    .describe("Entries of meigu.io's own list whose name is exactly the query; id = CIK, member slug or ticker. The other sections are similarity matches"),
   institutions: z.array(z.object({
     cik: Str, name: Str, slug: Str, category: Str, aum: Dec, rank: Int,
     matched_person: z.object({ name: Str, role: Str }).nullable(),
@@ -439,7 +473,7 @@ export const SEARCH_OUTPUT = {
 };
 
 export const FORM144_OUTPUT = {
-  filters: z.object({ ticker: Str, insider_cik: Str }),
+  filters: z.object({ ticker: Str, company: COMPANY, insider_cik: Str }),
   rows: z.array(z.object({
     accession_no: Str, filed_date: Str, issuer_ticker: Str, issuer_name: Str, issuer_cik: Str, seller_name: Str,
     relationship: Str, securities_class: Str,
@@ -525,6 +559,7 @@ export const CRYPTO_HOLDERS_OUTPUT = {
 
 export const CRYPTO_HOLDER_OUTPUT = {
   requested: z.string(),
+  ...RESOLUTION,
   cik: Str,
   institution: z.object({
     name: Str, latest_quarter: Str, total_usd: Dec, qoq_change: Dec, rank: Int, total_holders: Int,
@@ -532,7 +567,7 @@ export const CRYPTO_HOLDER_OUTPUT = {
   }).nullable(),
   positions: z.array(z.object({
     product_ticker: Str, product_name: Str, shares_held: Dec, usd_value: Dec, qoq_value_change: Dec, action: Str,
-  })),
+  })).nullable().describe("null = not answered (see status)"),
   plan_limit: PLAN_LIMIT,
 };
 

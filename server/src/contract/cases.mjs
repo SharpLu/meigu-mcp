@@ -80,15 +80,6 @@ export const EXCLUDED = {
 // and the fixtures below now pin the CORRECTED rendering -- including the
 // disclosure lines that did not exist before.
 
-const DEFECT_EMPTY_TABLE = {
-  issue: 'KO_MCP_TOOL_MATRIX_20260912.md section 3, warning 5 (no issue filed)',
-  summary:
-    'An empty result is rendered as a table header with no rows, unlike the soft "no results" sentence the ' +
-    'other 22 tools use. A model reads a well-formed empty table as a real answer. Annotated, not pinned: ' +
-    'when this is changed to a soft-empty sentence the probe stops holding and the case is re-pinned.',
-  probe: { kind: 'headerWithoutRows' },
-};
-
 /**
  * The EU market the five EU dataset tools pin (docs/GOLDEN_CONTRACT.md section 6b).
  * EU_LIVE must be listed in ko-api's KO_EU_LIVE (its `normal` cases pin rows).
@@ -121,7 +112,7 @@ export const CASES = [
   {
     tool: 'search_gov_contracts',
     cases: [
-      { name: 'normal', arguments: { ticker: 'BA' }, why: 'Attributed cross-company actions with exact signed obligation strings; fixture-backed until API deployment.' },
+      { name: 'normal', arguments: { ticker: 'GD' }, why: 'Attributed cross-company actions with exact signed obligation strings. GD (101 rows on 2026-12-30), not BA: the keyless window held exactly 25 BA rows that day, so the paging line this case pins came and went with the data.' },
       { name: 'empty', arguments: { agency: '9999' }, why: 'Successful empty filtered actions response is not proof of zero contracts.' },
       { name: 'error', arguments: { view: 'companies', recipient: 'BOEING' }, why: 'Action-only recipient filter cannot silently reach a company leaderboard.' },
       { name: 'history_denied', arguments: { ticker: 'BA', period: 'ALL' }, why: 'Keyless history is a PLAN_REQUIRED 403, not an absence of contracts.' },
@@ -138,6 +129,11 @@ export const CASES = [
              'text says it is a sign-in limit, not missing data (EVAL_CODEX_TECH #6).' },
       { name: 'error', arguments: {},
         why: 'Required `institution` missing -- zod -32602, pinned verbatim.' },
+      { name: 'chinese_name', arguments: { institution: '李录', limit: 5 },
+        why: 'A Chinese name from meigu.io\'s own list: Himalaya Capital, CIK 1709323, named in the answer.' },
+      { name: 'not_exact', arguments: { institution: 'Citadel' },
+        why: 'Two filers contain this word and none is called exactly that: candidates, and no holdings. Until ' +
+             '2026-12-30 the largest similar name was answered as if it were the one asked for.' },
       { name: 'security', arguments: { institution: BERKSHIRE_CIK, ticker: 'GOOG' },
         why: 'SPEC R2/C3: a ticker asks for the SECURITY grain (raw_share_classes=true). Pins the entity- and ' +
              'security-grain lines; before 2026-09-26 the tool rendered Alphabet\'s issuer total under "GOOG".' },
@@ -150,8 +146,8 @@ export const CASES = [
         why: 'The institutions page. Five rows because five were asked for: the tool sends `per_page` now, ' +
              'and the trailing "More results available" line is the full-page hint finally keying off a ' +
              'page size that reached ko-api (#126).' },
-      { name: 'empty', arguments: { search: 'zzzqqqnotarealinstitution' }, knownDefect: DEFECT_EMPTY_TABLE,
-        why: 'A search matching nothing renders a headed empty table (audit warning 5).' },
+      { name: 'empty', arguments: { search: 'zzzqqqnotarealinstitution' }, 
+        why: 'A search matching nothing says so in words (until 2026-12-30: a headed empty table).' },
       { name: 'error', arguments: { limit: 999 },
         why: 'Above the schema clamp (max 50) -- zod -32602 carrying the bound itself.' },
     ],

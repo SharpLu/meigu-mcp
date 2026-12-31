@@ -17,7 +17,7 @@ const note = "139 disclosure filings were filed on paper; those are published as
 const coverage = { paper_filings: 139, note };
 const softwall = { row_cap: 25, returned: 0, truncated: false, continuation: "SIGNIN_REQUIRED" };
 const trade = {
-  member_name: "Example Member", chamber: "house", ticker: "AAPL", asset_description: "Apple",
+  member_name: "Michael T. McCaul", chamber: "house", ticker: "AAPL", asset_description: "Apple",
   transaction_type: "purchase", transaction_date: "2026-09-01", disclosure_date: "2026-09-15",
   amount_range: "$1,001 - $15,000", owner: "self",
 };

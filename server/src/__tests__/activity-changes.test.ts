@@ -67,11 +67,15 @@ const field = (line: string, label: string) => {
   return m![1].trim();
 };
 
+const COMPANY = "NVIDIA Corp Com (英伟达)";
+const NAMED = `**Security:** NVDA -- ${COMPANY}`;
+
 describe("get_stock_activity OLD replay (ko-api without `changes`)", () => {
-  it("text and structuredContent are byte-identical to the pre-change output", async () => {
+  it("text and structuredContent are byte-identical to the pre-change output, but for who the answer is about", async () => {
     const { text, sc } = await callReal(envOf(OLD));
-    expect(text).toBe(OLD_EXPECTED.text);
-    expect(sc).toEqual(OLD_EXPECTED.sc);
+    // The replay ages: its quarter is called old once the next deadline has passed.
+    expect(text.replace(NAMED + "\n", "").replace(/\*\*Not current:\*\*.*\n/, "")).toBe(OLD_EXPECTED.text);
+    expect(sc).toEqual({ ...OLD_EXPECTED.sc, company: COMPANY });
     expect(text).not.toMatch(/equity_filer_baseline|Basis:|no_baseline|baseline/i);
     expect(JSON.stringify(sc)).not.toContain('"changes"');
   });
@@ -104,7 +108,7 @@ describe("get_stock_activity NEW replay (ko-api with `changes`)", () => {
       const { changes: _c, ...rest } = o; // eslint-disable-line @typescript-eslint/no-unused-vars
       return rest;
     };
-    expect({ ...sc, latest: strip(sc.latest), trend: sc.trend.map(strip) }).toEqual(OLD_EXPECTED.sc);
+    expect({ ...sc, latest: strip(sc.latest), trend: sc.trend.map(strip) }).toEqual({ ...OLD_EXPECTED.sc, company: COMPANY });
   });
 
   it("passes `changes` through with the same names and values as REST", async () => {

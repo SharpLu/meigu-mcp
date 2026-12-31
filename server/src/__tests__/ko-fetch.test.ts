@@ -85,10 +85,17 @@ describe("koFetch error pass-through (no raw upstream body leaked)", () => {
     expect(upstreamMessage(raw)).toBe(kept);
   });
 
+  it("a 429 without a key says the allowance is shared and nothing was looked up; with a key it does not", async () => {
+    fetchMock.mockResolvedValue(errJson(429, { error: { message: "Rate limit exceeded" } }));
+    const ask = (apiKey: string) => koFetch({ baseUrl: "https://api.meigu.io", apiKey }, "/x").catch((e: Error) => e) as Promise<Error>;
+    expect((await ask("")).message).toContain("do not report this as missing data");
+    expect((await ask("k")).message).not.toContain("shared by everyone");
+  });
+
   it("replaces the website's sign-in sentence with what an MCP caller can do", async () => {
     fetchMock.mockResolvedValue(errJson(403, { error: { code: "SIGNIN_REQUIRED", message: "Sign in (free) to see more rows." } }));
     const err = await koFetch({ baseUrl: "https://api.meigu.io", apiKey: "" }, "/x").catch((e: Error) => e) as Error;
     expect(err.message).not.toContain("Sign in (free)");
-    expect(err.message).toContain("Send an API key (Authorization: Bearer ko_...)");
+    expect(err.message).toContain("Send an API key (Authorization: Bearer <your key>)");
   });
 });

@@ -111,6 +111,12 @@ jobs:
         working-directory: server
         run: npm test -- src/__tests__/registry
 
+      # The one list of names copied from the site. A difference is blocking; a
+      # site that cannot be read is a loud warning.
+      - name: Aliases match meigu.io
+        working-directory: server
+        run: npm run names:check -- --allow-unreachable
+
       - name: ko-api pin drift
         working-directory: server
         run: |

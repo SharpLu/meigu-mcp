@@ -49,7 +49,7 @@ describe('registry gate (g): declared defects still exist', () => {
       'error-passthrough-contradicts-comment',
       // 'filing-document-plan-undeclared' retired 2026-09-26; the test below
       // now guards the FIX.
-      'headed-empty-table',
+      // 'headed-empty-table' retired 2026-12-30; the last test below guards the FIX.
       // 'no-timeout' retired when internal#127 shipped; the assertion below
       // now guards the FIX rather than the defect.
     ]);
@@ -113,21 +113,9 @@ describe('registry gate (g): declared defects still exist', () => {
     }
   });
 
-  it('headed-empty-table: the one remaining tool still renders an empty table with a header', async () => {
-    const d = defect('headed-empty-table');
-    for (const tool of ['list_institutions']) {
-      const text = await renderEmpty(tool);
-      expect(
-        /\n\|[-\s|]+\|\s*$/m.test(text),
-        `${tool} no longer renders a headed empty table -- retire "${d.id}".`,
-      ).toBe(true);
-    }
-  });
-
-  it('headed-empty-table: the rest of the surface says "no results" in words', async () => {
-    // Contrast group: these guard their table on a non-empty response, which is
-    // the behaviour list_institutions should converge on.
-    for (const tool of ['get_congress_member', 'get_congress_trades', 'get_form144_notices', 'get_crypto_holders']) {
+  it('headed-empty-table (fixed): every list says "no results" in words', async () => {
+    // A headed table with no rows reads to a model as a complete answer.
+    for (const tool of ['list_institutions', 'list_insider_traders', 'get_congress_member', 'get_congress_trades', 'get_form144_notices', 'get_crypto_holders']) {
       const text = await renderEmpty(tool);
       expect(/\n\|[-\s|]+\|\s*$/m.test(text), `${tool} rendered a headed empty table`).toBe(false);
     }

@@ -97,7 +97,7 @@ export function pagingLines(p: Paging): string[] {
     out.push(
       `\n*Showing ${range ?? `${p.returned} rows`}${cap}. More rows exist, but keyless access ends at page 1: ` +
       `page=${p.page + 1} returns SIGNIN_REQUIRED without an API key. Send an API key ` +
-      `(Authorization: Bearer ko_...) to page further.*`,
+      `(Authorization: Bearer <your key>) to page further.*`,
     );
     return out;
   }

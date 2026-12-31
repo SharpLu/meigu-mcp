@@ -1,0 +1,64 @@
+{
+  "_source": "Other names readers use, as shipped by https://meigu.io (its own search finds people by them). Keyed by the site's investor or member slug. Do not edit by hand: `npm run names:check` compares this with the live site and `npm run names:check -- --write` rewrites it.",
+  "aliases": {
+    "warren-buffett": [
+      "伯克希尔",
+      "沃伦·巴菲特"
+    ],
+    "charlie-munger-daily-journal": [
+      "查理·芒格"
+    ],
+    "ray-dalio": [
+      "桥水",
+      "达里奥"
+    ],
+    "bill-ackman": [
+      "潘兴广场",
+      "比尔·阿克曼"
+    ],
+    "george-soros": [
+      "乔治·索罗斯"
+    ],
+    "stanley-druckenmiller": [
+      "斯坦利·德鲁肯米勒"
+    ],
+    "cathie-wood": [
+      "方舟",
+      "凯茜·伍德"
+    ],
+    "howard-marks": [
+      "橡树资本"
+    ],
+    "chase-coleman": [
+      "老虎环球"
+    ],
+    "masayoshi-son": [
+      "软银"
+    ],
+    "li-lu": [
+      "喜马拉雅资本"
+    ],
+    "zhang-lei": [
+      "高瓴",
+      "高瓴资本",
+      "Hillhouse"
+    ],
+    "jiang-jinzhi": [
+      "景林"
+    ],
+    "neil-shen": [
+      "红杉中国",
+      "Sequoia China"
+    ],
+    "fred-hu": [
+      "春华资本"
+    ],
+    "guo-guangchang": [
+      "复星"
+    ],
+    "nancy-pelosi": [
+      "佩洛西",
+      "南希·佩洛西"
+    ]
+  }
+}

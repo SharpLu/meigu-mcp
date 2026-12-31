@@ -2,9 +2,9 @@
   "tool": "search",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -28,6 +28,9 @@
             },
             "structuredContent": {
               "congress": {
+                "_array": null
+              },
+              "exact_matches": {
                 "_array": null
               },
               "insiders": {
@@ -69,6 +72,8 @@
           {
             "lines": [
               "H2 Search Results for \"Berkshire\"",
+              "BLANK",
+              "TEXT *The tables below are similarity matches, best guess first: check the name before using a CIK.*",
               "BLANK",
               "H3 Institutions",
               "BLANK",
@@ -138,6 +143,9 @@
             },
             "structuredContent": {
               "congress": {
+                "_array": null
+              },
+              "exact_matches": {
                 "_array": null
               },
               "insiders": {

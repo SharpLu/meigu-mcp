@@ -4,6 +4,8 @@ import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, KoApiError, type KoConfig, type KoEnvelope, type KoMeta } from "../ko-fetch.js";
 import { fmtMoney, fmtShares, fmtPct, fmtPct2, truncate, num } from "../format.js";
 import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
+import { resolveSecurity, securityLine } from "../security.js";
+import { oldStockQuarterLine } from "../resolve.js";
 import { STOCK_HOLDERS_OUTPUT, STOCK_ACTIVITY_OUTPUT, STOCK_PROFILE_OUTPUT, STOCK_PRICE_OUTPUT } from "../output-schemas.js";
 
 /** Pro default for get_stock_activity when the caller did not choose. */
@@ -62,9 +64,12 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       ticker: z.string().max(200).describe("Stock ticker symbol (e.g. 'AAPL', 'NVDA', 'MSFT')"),
     },
     async ({ ticker }) => {
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
       const data = await koFetch<StockProfileResponse>(
         config,
-        `/api/v1/stocks/${encodeURIComponent(ticker.toUpperCase())}`
+        `/api/v1/stocks/${encodeURIComponent(security.ticker)}`
       );
 
       const s = data.stock;
@@ -74,6 +79,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
 
       const lines: string[] = [
         `## ${s.ticker}`,
+        securityLine(security),
         "",
         `| Metric | Value |`,
         `|--------|-------|`,
@@ -110,7 +116,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       return {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
-          ticker: s.ticker ?? ticker.toUpperCase(),
+          ticker: s.ticker ?? security.ticker,
+          company: security.company,
           stock: {
             sector: str(s.sector), industry: str(s.industry), market_cap: dec(s.market_cap), current_price: dec(s.current_price),
             price_date: priceDate, previous_close: dec(s.previous_close), fifty_two_week_high: dec(s.fifty_two_week_high),
@@ -141,7 +148,10 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       limit: z.number().int().min(1).max(50).optional().default(20).describe("Results per page"),
     },
     async ({ ticker, page, limit }) => {
-      const t = ticker.toUpperCase();
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
+      const t = security.ticker;
       const env = asEnvelope<HoldersResponse | HolderRow[]>(
         await koFetch<unknown>(
           config,
@@ -183,11 +193,11 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           content: [
             {
               type: "text",
-              text: `No institutional holders found for ${t}. Check the ticker symbol.`,
+              text: `No institutional holders found for ${t}. Check the ticker symbol.\n${securityLine(security)}`,
             },
           ],
           structuredContent: {
-            ticker: t, quarter_date: quarterDate ?? null, position_basis: basis, ...holdersGrain,
+            ticker: t, company: security.company, quarter_date: quarterDate ?? null, position_basis: basis, ...holdersGrain,
             total_institutions: int(totalCount), rows: [],
             paging: pagingOf({ ...env.meta, total_count: totalCount ?? undefined }, { page, limit, returned: 0 }),
             plan_limit: planLimitOf(env.meta),
@@ -197,6 +207,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
 
       const lines: string[] = [
         `## Institutional Holders of ${t}${quarterDate ? ` — Q${quarterDate}` : ""}`,
+        securityLine(security),
+        ...[oldStockQuarterLine(quarterDate ?? null)].filter((l): l is string => l !== null),
         `**Total institutions:** ${totalCount ?? rows.length}`,
         // 13F option lines are reported at the UNDERLYING's value, so a holder's
         // shares/value can be mostly calls and puts (SPEC R1: Susquehanna AAPL
@@ -246,6 +258,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           ticker: t,
+          company: security.company,
           quarter_date: quarterDate ?? null,
           position_basis: basis,
           ...holdersGrain,
@@ -317,7 +330,10 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         ),
     },
     async ({ ticker, quarters }) => {
-      const t = ticker.toUpperCase();
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
+      const t = security.ticker;
       const path = `/api/v1/stock-holders/${encodeURIComponent(t)}`;
       const explicit = quarters !== undefined;
       const asked = explicit ? quarters : config.apiKey ? DEFAULT_ACTIVITY_QUARTERS : undefined;
@@ -345,11 +361,11 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           content: [
             {
               type: "text",
-              text: `No institutional activity data found for ${t}. Check the ticker symbol (it may be invalid or have no 13F coverage).`,
+              text: `No institutional activity data found for ${t}. Check the ticker symbol (it may be invalid or have no 13F coverage).\n${securityLine(security)}`,
             },
           ],
           structuredContent: {
-            ticker: t, quarters_requested: asked ?? null, quarters_returned: 0, latest: null, trend: [],
+            ticker: t, company: security.company, quarters_requested: asked ?? null, quarters_returned: 0, latest: null, trend: [],
             plan_note: null, plan_limit: planLimitOf(env.meta),
           },
         };
@@ -370,6 +386,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
             `Basis: ${latestChanges.basis ?? CHANGES_BASIS} -- ${changesDefinition(env.meta)}`,
             "",
             `## Institutional Activity — ${data.ticker}`,
+            securityLine(security),
+            ...[oldStockQuarterLine(str(data.summary.quarterDate))].filter((l): l is string => l !== null),
             "",
             `**Latest Quarter (${data.summary.quarterDate}):**`,
             ...comparabilityLines(latestComparability),
@@ -385,6 +403,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           ]
         : [
             `## Institutional Activity — ${data.ticker}`,
+            securityLine(security),
+            ...[oldStockQuarterLine(str(data.summary.quarterDate))].filter((l): l is string => l !== null),
             "",
             `**Latest Quarter (${data.summary.quarterDate}):**`,
             `- Institutions increased: ${data.summary.institutionsIncreased} | Decreased: ${data.summary.institutionsDecreased}`,
@@ -437,6 +457,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           ticker: data.ticker ?? t,
+          company: security.company,
           quarters_requested: asked ?? null,
           quarters_returned: trend.length,
           latest: {
@@ -484,30 +505,38 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         .describe("Max rows of the daily series to return when series=true."),
     },
     async ({ ticker, period, series, limit }) => {
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
       // REST /stock-price ignores period/aggregation; it scales coverage off `days`.
       // Map the look-back window to days so the summary (and series) actually cover it
       // instead of silently using the latest 50 rows.
       const daysByPeriod: Record<string, number> = { "1y": 365, "3y": 1095, "5y": 1825, "10y": 3650 };
       const days = daysByPeriod[period] ?? 365;
-      const env = asEnvelope<PriceRow[]>(
+      const pricesOf = async (symbol: string) => asEnvelope<PriceRow[]>(
         await koFetch<unknown>(
           config,
-          `/api/v1/stock-price/${encodeURIComponent(ticker.toUpperCase())}`,
+          `/api/v1/stock-price/${encodeURIComponent(symbol)}`,
           { days, per_page: Math.min(5000, Math.max(days, series ? limit : 0) || days) },
           { envelope: true },
         ),
       );
+      // Share-class prices are filed under two spellings: "BRK.B" has the whole
+      // history, "BRK-B" only from 2026-04-01, and a few ("BF-B") have only that one.
+      const dotted = security.ticker.replace("-", ".");
+      let env = await pricesOf(dotted);
+      if (dotted !== security.ticker && !(Array.isArray(env.data) && env.data.length > 0)) env = await pricesOf(security.ticker);
       const prices = Array.isArray(env.data) ? env.data : [];
-      const t = ticker.toUpperCase();
+      const t = security.ticker;
       const ohlcv = (p: PriceRow) => ({
         date: str(p.date), open: dec(p.open), high: dec(p.high), low: dec(p.low), close: dec(p.close), volume: dec(p.volume),
       });
 
       if (prices.length === 0) {
         return {
-          content: [{ type: "text", text: `No price data found for ${ticker}.` }],
+          content: [{ type: "text", text: `No price data found for ${t}.\n${securityLine(security)}` }],
           structuredContent: {
-            ticker: t, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
+            ticker: t, company: security.company, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
             total_return_pct: null, period_high_close: null, period_low_close: null, rows: [], plan_limit: planLimitOf(env.meta),
           },
         };
@@ -523,7 +552,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       const low = Math.min(...desc.map((p) => p.close));
 
       const lines: string[] = [
-        `## ${ticker.toUpperCase()} Price — ${period}`,
+        `## ${t} Price — ${period}`,
+        securityLine(security),
         "",
         `| Metric | Value |`,
         `|--------|-------|`,
@@ -553,6 +583,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           ticker: t,
+          company: security.company,
           period,
           days_requested: days,
           rows_returned: prices.length,

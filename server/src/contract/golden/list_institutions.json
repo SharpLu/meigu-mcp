@@ -2,9 +2,9 @@
   "tool": "list_institutions",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -27,6 +27,9 @@
               }
             },
             "structuredContent": {
+              "exact_matches": {
+                "_array": null
+              },
               "paging": {
                 "continuation": "string",
                 "has_more": "boolean",
@@ -75,7 +78,7 @@
               "THEAD # | Name | CIK | Rank | Category | Portfolio Value | Stocks",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer ko_...) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
             ],
             "tables": [
               {
@@ -100,7 +103,7 @@
       "arguments": {
         "search": "zzzqqqnotarealinstitution"
       },
-      "why": "A search matching nothing renders a headed empty table (audit warning 5).",
+      "why": "A search matching nothing says so in words (until 2026-12-30: a headed empty table).",
       "contract": {
         "envelope": {
           "id": "number",
@@ -113,6 +116,9 @@
               }
             },
             "structuredContent": {
+              "exact_matches": {
+                "_array": null
+              },
               "paging": {
                 "continuation": "string",
                 "has_more": "boolean",
@@ -150,32 +156,11 @@
             "lines": [
               "H2 Institutional Investors (Page <VAL>",
               "BLANK",
-              "THEAD # | Name | CIK | Rank | Category | Portfolio Value | Stocks",
-              "TBODY"
+              "TEXT No row in the institutions list contains \"zzzqqqnotarealinstitution\"."
             ],
-            "tables": [
-              {
-                "columns": [
-                  "#",
-                  "Name",
-                  "CIK",
-                  "Rank",
-                  "Category",
-                  "Portfolio Value",
-                  "Stocks"
-                ],
-                "dataRows": 0
-              }
-            ]
+            "tables": []
           }
         ]
-      },
-      "knownDefect": {
-        "issue": "KO_MCP_TOOL_MATRIX_20260912.md section 3, warning 5 (no issue filed)",
-        "summary": "An empty result is rendered as a table header with no rows, unlike the soft \"no results\" sentence the other 22 tools use. A model reads a well-formed empty table as a real answer. Annotated, not pinned: when this is changed to a soft-empty sentence the probe stops holding and the case is re-pinned.",
-        "probe": {
-          "kind": "headerWithoutRows"
-        }
       }
     },
     {

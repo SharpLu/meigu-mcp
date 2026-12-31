@@ -1,6 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
+import { resolveSecurity, securityLine } from "../security.js";
+import { nameWords } from "../site-names.js";
+import { hasWholeWords, isPerson } from "../person-match.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { fmtMoney, fmtShares, num } from "../format.js";
 import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact, fmtUsdExact } from "../paging.js";
@@ -68,8 +71,17 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
       limit: z.number().int().min(1).max(200).optional().default(50).describe("Rows per page, 1-200"),
     },
     async ({ ticker, executive_cik, period, page, limit }) => {
-      const t = ticker.toUpperCase();
+      const sec = await resolveSecurity(config, ticker);
+      if (!sec.ok) return sec.refusal;
+      const { security } = sec;
+      const t = security.ticker;
       const cik = (executive_cik ?? "").trim();
+      if (cik && !/^\d{1,10}$/.test(cik)) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: `NOT ANSWERED: executive_cik must be a number, not "${cik}". Find the person's CIK with list_insider_traders, or call without executive_cik to see everyone who traded ${t}.` }],
+        };
+      }
 
       if (cik) {
         // PAGE SIZE IS `per_page` (internal#126); the route has no period filter.
@@ -85,6 +97,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         const paging = pagingOf(env.meta, { page, limit, returned: rows.length });
         const lines: string[] = [
           `## Form 4 Transactions — ${t} · insider CIK ${cik}`,
+          securityLine(security),
           "*Grain: one row per Form 4 transaction line (newest first). Code = SEC transaction code; " +
             "P (purchase) and S (sale) are open-market or private purchases/sales; every other code is a grant, " +
             "exercise, withholding, gift or other non-sale event.*",
@@ -108,6 +121,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           content: [{ type: "text", text: lines.join("\n") }],
           structuredContent: {
             ticker: t,
+            company: security.company,
             grain: "form4_transaction_line",
             executive_cik: cik,
             period: null,
@@ -150,6 +164,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
       const paging = pagingOf(env.meta, { page, limit, returned: rows.length });
       const lines: string[] = [
         `## Insider Trades — ${t} (period ${period})`,
+        securityLine(security),
         "*Grain: one row per insider per trade date, AGGREGATING every Form 4 line that day (`Lines`). " +
           "P/S = SEC codes P (purchase) / S (sale), open market or private; dollar totals cover priced lines only and " +
           "say so when lines are unpriced. All acquired/disposed also count " +
@@ -177,6 +192,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           ticker: t,
+          company: security.company,
           grain: "insider_trade_date",
           executive_cik: null,
           period,
@@ -223,7 +239,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
     "list_insider_traders",
     "List executives/insiders who have recently traded their company stock. Filter by role (CEO only or all executives). Useful for finding notable insider buying/selling activity across the market.",
     {
-      search: z.string().max(200).optional().describe("Search by name or ticker"),
+      search: z.string().max(200).optional().describe("Search by the person's name or by ticker. Names are matched as filed on Form 4 (surname first)."),
       role: z
         .preprocess((v) => {
           if (v == null) return v;
@@ -251,15 +267,27 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
     },
     async ({ search, role, page, limit }) => {
       // PAGE SIZE IS `per_page`, NOT `limit` (internal#126).
-      const env = asEnvelope<InsiderTraderRow[]>(
-        await koFetch<unknown>(
-          config,
-          "/api/v1/insider-trades",
-          { search, role, page, per_page: limit },
-          { envelope: true },
-        ),
-      );
-      const traders = Array.isArray(env.data) ? env.data : [];
+      const read = async (text: string | undefined) => {
+        const got = asEnvelope<InsiderTraderRow[]>(
+          await koFetch<unknown>(config, "/api/v1/insider-trades", { search: text, role, page, per_page: limit }, { envelope: true }),
+        );
+        return { env: got, rows: Array.isArray(got.data) ? got.data : [] };
+      };
+      let { env, rows: traders } = await read(search);
+      // Form 4 names are "COOK TIMOTHY D". A full name typed the usual way finds
+      // nobody: look the surname up, and offer who it could be instead of "none".
+      const typed = nameWords(search ?? "");
+      let near: InsiderTraderRow[] = [];
+      if (traders.length === 0 && page === 1 && typed.length >= 2) {
+        const surname = await read(typed[typed.length - 1]);
+        near = surname.rows.filter((r) => isPerson(r.person_name ?? "", search!, true));
+      }
+      const candidates = [...new Map(near.map((r) => [r.person_cik, r])).values()].map((r) => ({
+        name: r.person_name,
+        person_cik: str(r.person_cik),
+        tickers: [...new Set(near.filter((x) => x.person_cik === r.person_cik).map((x) => x.ticker).filter(Boolean))],
+      }));
+      const loose = search ? [...new Set(traders.filter((r) => ![r.person_name, r.ticker, r.company_name].some((v) => v && hasWholeWords(v, search))).map((r) => r.person_name))] : [];
 
       // Same grain rule as get_insider_trades: a row is one insider on one trade
       // date, and "Sold" used to be every disposition that day (tax withholding
@@ -272,7 +300,21 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
       ];
       const w = windowLine(env.meta);
       if (w) lines.push(w);
-      lines.push(
+      if (loose.length > 0) {
+        lines.push(`*"${search}" is only part of a longer word in these names, so they are other people: ${loose.join("; ")}.*`);
+      }
+      if (traders.length === 0) {
+        lines.push(
+          "",
+          `No insider trade found for${search ? ` "${search}"` : " this page"}. This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first).`,
+        );
+        if (candidates.length > 0) {
+          lines.push(
+            "Close names in the feed (ask which is meant, then call get_insider_trades with the ticker and executive_cik):",
+            ...candidates.map((c) => `- ${c.name} (CIK ${c.person_cik ?? "not stated"}) -- ${c.tickers.join(", ")}`),
+          );
+        }
+      } else lines.push(
         "",
         "| Ticker | Company | Person (CIK) | Title | Trade Date | Lines | Code P Bought $ | Code S Sold $ | All Disposed $ | Shares Owned |",
         "|--------|---------|--------------|-------|------------|-------|-----------------|---------------|--------------|-------------|",
@@ -292,6 +334,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           search: str(search),
+          candidates,
           role,
           grain: "insider_trade_date" as const,
           rows: traders.map((t) => ({

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
+import { resolveSecurity, securityLine } from "../security.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { pagingOf, windowLine, planLimitOf, dec, str, bool } from "../paging.js";
 import { FORM144_OUTPUT } from "../output-schemas.js";
@@ -19,6 +20,9 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
       limit: z.number().int().min(1).max(200).optional().default(50).describe("Max notices to return"),
     },
     async ({ ticker, insider_cik, limit }) => {
+      const sec = ticker?.trim() ? await resolveSecurity(config, ticker) : null;
+      if (sec && !sec.ok) return sec.refusal;
+      const t = sec?.security.ticker;
       // ko-api `cik` is the ISSUER; the filer is `filer_cik` (ko-mcp#39). One
       // CIK can be both, so sending insider_cik as `cik` answered for the wrong
       // entity (49071: 82 notices about Humana vs the 65 Humana filed).
@@ -26,18 +30,19 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
         await koFetch<unknown>(
           config,
           "/api/v1/form144-notices",
-          { ticker: ticker?.toUpperCase(), filer_cik: insider_cik, per_page: limit },
+          { ticker: t, filer_cik: insider_cik, per_page: limit },
           { envelope: true },
         ),
       );
       const notices = Array.isArray(env.data) ? env.data : [];
 
       const lines: string[] = [
-        `## Form 144 Notices${ticker ? ` — ${ticker.toUpperCase()}` : ""}${insider_cik ? ` — filed by CIK ${insider_cik}` : ""}`,
+        `## Form 144 Notices${t ? ` — ${t}` : ""}${insider_cik ? ` — filed by CIK ${insider_cik}` : ""}`,
+        ...(sec ? [securityLine(sec.security)] : []),
         `*${notices.length} filings returned*\n`,
       ];
       const w = windowLine(env.meta);
-      if (w) lines.splice(2, 0, `${w}\n`);
+      if (w) lines.push(`${w}\n`);
 
       if (notices.length > 0) {
         lines.push("| Filed | Ticker | Seller | Relationship | Units to Sell | Market Value | 10b5-1 |");
@@ -68,7 +73,7 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
       return {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
-          filters: { ticker: ticker ? ticker.toUpperCase() : null, insider_cik: str(insider_cik) },
+          filters: { ticker: t ?? null, company: sec?.security.company ?? null, insider_cik: str(insider_cik) },
           rows: notices.map((n) => ({
             accession_no: str(n.accession_no), filed_date: str(n.filed_date), issuer_ticker: str(n.issuer_ticker),
             issuer_name: str(n.issuer_name), issuer_cik: str(n.issuer_cik), seller_name: str(n.seller_name),

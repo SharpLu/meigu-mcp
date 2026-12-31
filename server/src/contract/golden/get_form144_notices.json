@@ -2,9 +2,9 @@
   "tool": "get_form144_notices",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-30",
   "provenance": {
-    "source": "http://127.0.0.1:52578",
+    "source": "http://127.0.0.1:60953",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -29,6 +29,7 @@
             },
             "structuredContent": {
               "filters": {
+                "company": "string",
                 "insider_cik": "null",
                 "ticker": "string"
               },
@@ -81,6 +82,7 @@
           {
             "lines": [
               "H2 Form <VAL> Notices — ABNB",
+              "TEXT **Security:** ABNB -- Airbnb (爱彼迎)",
               "TEXT <VAL> filings returned*",
               "BLANK",
               "TEXT *Free-plan window: filed_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
@@ -127,6 +129,7 @@
             },
             "structuredContent": {
               "filters": {
+                "company": "null",
                 "insider_cik": "null",
                 "ticker": "string"
               },
@@ -165,6 +168,7 @@
           {
             "lines": [
               "H2 Form <VAL> Notices — ZZZQQ",
+              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean",
               "TEXT <VAL> filings returned*",
               "BLANK",
               "TEXT *Free-plan window: filed_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",

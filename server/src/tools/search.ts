@@ -3,19 +3,20 @@ import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { koFetch, type KoConfig } from "../ko-fetch.js";
 import { fmtMoney } from "../format.js";
+import { loadSiteNames, personLabel, siteInvestors, siteMembers, siteTickersByName } from "../site-names.js";
 import { dec, int, str } from "../paging.js";
 import { SEARCH_OUTPUT } from "../output-schemas.js";
 
 export function registerSearchTool(server: McpServer, config: KoConfig) {
   defineTool(server, 
     "search",
-    "Search across institutions, stocks, and insider traders in the meigu.io SEC database. Institutions match by firm name OR manager name ('Seth Klarman' -> Baupost, 'Ackman' -> Pershing Square; person hits carry matched_person). Use this first when you have a name but need the CIK number, ticker, or slug to use with other tools.",
+    "Search across institutions, stocks, and insider traders in the meigu.io SEC database. Institutions match by firm name OR manager name ('Seth Klarman' -> Baupost, 'Ackman' -> Pershing Square; person hits carry matched_person). Chinese names from meigu.io's own list work too ('李录', '佩洛西', '英伟达'). Results are similarity matches except those under Exact matches: never take the first row as the answer because it is first. Use this first when you have a name but need the CIK number, ticker, or slug to use with other tools.",
     {
       query: z
         .string()
         .min(2)
         .max(200)
-        .describe("Search query — company name, ticker, person name, or institution name (min 2 characters)"),
+        .describe("Search query in English or Chinese — company name, ticker, person name, or institution name (min 2 characters)"),
       limit: z
         .number()
         .int()
@@ -28,8 +29,15 @@ export function registerSearchTool(server: McpServer, config: KoConfig) {
     async ({ query, limit }) => {
       const data = (await koFetch<SearchData>(config, "/api/v1/search", { q: query, limit })) ?? ({} as SearchData);
       const arr = <T,>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
+      const site = await loadSiteNames();
+      const exact = [
+        ...siteInvestors(site, query).map((g) => ({ kind: "investor" as const, name: personLabel(g), firm: g.firmEn || g.firm, id: g.cik })),
+        ...siteMembers(site, query).map((m) => ({ kind: "congress_member" as const, name: m.name, firm: null, id: m.slug })),
+        ...siteTickersByName(site, query).map((t) => ({ kind: "stock" as const, name: t.name, firm: t.issuer, id: t.t })),
+      ];
       const structured = {
         query,
+        exact_matches: exact,
         institutions: arr(data.institutions).map((r) => ({
           cik: str(r.cik), name: str(r.name), slug: str(r.slug), category: str(r.category), aum: dec(r.aum), rank: int(r.rank),
           matched_person: r.matched_person?.name ? { name: str(r.matched_person.name), role: str(r.matched_person.role) } : null,
@@ -41,7 +49,7 @@ export function registerSearchTool(server: McpServer, config: KoConfig) {
         congress: arr(data.congress).map((r) => ({ name: str(r.name), type: str(r.type) })),
       };
 
-      const hasResults =
+      const hasResults = exact.length > 0 ||
         (data.institutions?.length || 0) +
         (data.stocks?.length || 0) +
         (data.insiders?.length || 0) +
@@ -55,6 +63,16 @@ export function registerSearchTool(server: McpServer, config: KoConfig) {
       }
 
       const lines: string[] = [`## Search Results for "${query}"\n`];
+
+      if (exact.length > 0) {
+        lines.push("### Exact matches\n");
+        for (const e of exact) {
+          const id = e.kind === "investor" ? `CIK ${e.id}` : e.kind === "stock" ? `ticker ${e.id}` : `member slug ${e.id}`;
+          lines.push(`- **${e.name}**${e.firm && e.firm !== e.name ? ` -- ${e.firm}` : ""} -- ${id}`);
+        }
+        lines.push("");
+      }
+      lines.push(`*The tables below are similarity matches, best guess first: check the name before using a CIK.*\n`);
 
       if (data.institutions?.length) {
         lines.push("### Institutions\n");

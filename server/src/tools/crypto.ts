@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
-import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
+import { koFetch, asEnvelope, KoApiError, type KoConfig } from "../ko-fetch.js";
 import { pagingOf, pagingLines, planLimitOf, dec, int, str } from "../paging.js";
 import { CRYPTO_EXPOSURE_OUTPUT, CRYPTO_HOLDERS_OUTPUT, CRYPTO_HOLDER_OUTPUT } from "../output-schemas.js";
-import { parseCik, resolveInstitution } from "../resolve.js";
+import { resolveInstitution, notResolvedText, resolutionOut, filerLine, oldQuarterLine } from "../resolve.js";
 import { fmtMoney, fmtShares, fmtPct2, num } from "../format.js";
 
 // Institutional exposure to US spot crypto ETFs (BTC complex: IBIT, FBTC, GBTC,
@@ -128,29 +128,30 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
       institution: z
         .string()
         .max(200)
-        .describe("Institution CIK number (e.g. '1512857' for Brevan Howard) or name (e.g. 'BlackRock')."),
+        .describe("Institution CIK number (e.g. '1512857' for Brevan Howard) or an exact name in English or Chinese (e.g. 'BlackRock', '李录'). A name that is not exactly one filer returns candidates and no positions."),
     },
     async ({ institution }) => {
       // A CIK only when the WHOLE input is one ("1512857" / "CIK 1512857");
       // everything else is a name. Digits inside a name are not a CIK
       // ("Point72 Asset Management" is not CIK 72). A failed lookup throws
       // (MCP isError) -- only a successful zero-match lookup is "not found".
-      const resolved = await resolveInstitution(config, institution, { cikOnly: true });
-      const cik = (resolved && parseCik(resolved.target)) || "";
-      const note = resolved?.note ?? "";
-      if (!cik) {
+      const resolved = await resolveInstitution(config, institution);
+      if (resolved.kind !== "match") {
         return {
-          content: [
-            {
-              type: "text",
-              text: `No institution found matching "${institution}". Provide a numeric CIK (e.g. '1512857') or use get_crypto_holders / search to find one.`,
-            },
-          ],
-          structuredContent: { requested: institution, cik: null, institution: null, positions: [], plan_limit: null },
+          content: [{ type: "text", text: notResolvedText(institution, resolved) }],
+          structuredContent: {
+            requested: institution, ...resolutionOut(resolved), cik: null, institution: null, positions: null, plan_limit: null,
+          },
         };
       }
+      const { filer, note } = resolved;
+      const cik = filer.cik;
       const env = asEnvelope<HolderDetail>(
-        await koFetch<unknown>(config, `/api/v1/crypto/holder/${encodeURIComponent(cik)}`, {}, { envelope: true }),
+        await koFetch<unknown>(config, `/api/v1/crypto/holder/${encodeURIComponent(cik)}`, {}, { envelope: true }).catch((e: unknown) => {
+          // "Not found" has to say WHO holds none, or a wrong name reads as a fact.
+          if (!(e instanceof KoApiError) || e.status !== 404) throw e;
+          throw new KoApiError(`${e.message}\n${filerLine(filer, filer.quarter)}`, e.status, e.code, e.details);
+        }),
       );
       const data = env.data ?? ({} as HolderDetail);
       const inst = data.institution;
@@ -158,7 +159,9 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
       const lines: string[] = [];
       if (note) lines.push(note);
       lines.push(`## ${inst?.name || `CIK ${cik}`} — Spot Crypto-ETF Holdings`);
-      lines.push(`**Latest quarter:** ${inst?.latest_quarter ?? "—"}`);
+      lines.push(filerLine({ ...filer, name: filer.name ?? str(inst?.name) }, str(inst?.latest_quarter)));
+      const old = oldQuarterLine(filer, str(inst?.latest_quarter));
+      if (old) lines.push(old);
       lines.push(`**Total crypto-ETF USD:** ${fmtMoney(num(inst?.total_usd))} (QoQ ${qoq(inst?.qoq_change)})`);
       lines.push(`**Rank:** ${inst?.rank ?? "—"} of ${inst?.total_holders ?? "—"} holders · **Portfolio weight:** ${fmtPct2(inst?.portfolio_weight_pct)}%\n`);
 
@@ -180,6 +183,7 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           requested: institution,
+          ...resolutionOut(resolved),
           cik,
           institution: inst
             ? {

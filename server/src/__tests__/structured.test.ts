@@ -217,7 +217,7 @@ describe("get_stock_financials: a plan limit is not 'No financial data found'", 
     mock.mockResolvedValue({ data: { quarterly: [q], annual: [] }, meta: {} } as never);
     const r = await call("get_stock_financials", { ticker: "AAPL", period_type: "annual" });
     expect(r.isError).toBeFalsy();
-    expect(text(r)).toBe("No annual financial data found for AAPL.");
+    expect(text(r)).toBe("No annual financial data found for AAPL.\n**Security:** AAPL -- Apple (苹果)");
   });
 });
 
@@ -433,7 +433,7 @@ describe("get_institution_holdings states entity and security grain", () => {
   it("a ticker asks ko-api for the security grain", async () => {
     mock.mockResolvedValue({ data: [{ ...goog, shares_held: "27188433", holding_value: "9606489032", share_classes: undefined }], meta: { consolidated_share_classes: false } } as never);
     const r = await call("get_institution_holdings", { institution: "1067983", ticker: "goog" });
-    expect(mock.mock.calls[0][2]).toMatchObject({ ticker: "GOOG", raw_share_classes: "true" });
+    expect(mock.mock.calls.find((c) => c[1] === "/api/v1/holdings/1067983")?.[2]).toMatchObject({ ticker: "GOOG", raw_share_classes: "true" });
     expect(text(r)).toMatch(/Security grain:\*\* security -- only GOOG/);
     expect(r.structuredContent).toMatchObject({ security_grain: "security", ticker_filter: "GOOG" });
   });
@@ -467,7 +467,8 @@ describe("get_institution_holdings states entity and security grain", () => {
   it("entity='filer' sends single_entity", async () => {
     mock.mockResolvedValue({ data: [], meta: {} } as never);
     const r = await call("get_institution_holdings", { institution: "1446194", entity: "filer" });
-    expect(mock.mock.calls[0][2]).toMatchObject({ single_entity: "true" });
+    // calls[0] asks who CIK 1446194 is: the answer names the filer.
+    expect(mock.mock.calls[1][2]).toMatchObject({ single_entity: "true" });
     expect(r.isError).toBeFalsy();
   });
 });

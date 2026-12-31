@@ -47,12 +47,13 @@ describe("get_form144_notices insider_cik (ko-mcp#39)", () => {
 
   it("ticker and insider_cik combine on the one route", async () => {
     await tool().handler({ ticker: "hum", insider_cik: HUMANA, limit: 50 });
-    expect(mock.mock.calls[0][2]).toMatchObject({ ticker: "HUM", filer_cik: HUMANA });
+    // calls[0] looks up which company HUM is; it is not on the site's short list.
+    expect(mock.mock.calls[1][2]).toMatchObject({ ticker: "HUM", filer_cik: HUMANA });
   });
 
   it("without insider_cik no CIK filter is sent", async () => {
     const out = textOf(await tool().handler({ ticker: "HUM", limit: 50 }));
-    const params = mock.mock.calls[0][2] as Record<string, unknown>;
+    const params = mock.mock.calls[1][2] as Record<string, unknown>;
     expect(params.filer_cik).toBeUndefined();
     expect(params.cik).toBeUndefined();
     expect(out).not.toContain("filed by CIK");
