@@ -48,7 +48,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASES, EXCLUDED, CASE_COUNT } from '../src/contract/cases.mjs';
-import { contractOf, callTool, firstText, diffContract, rawValuesIn } from '../src/contract/skeleton.mjs';
+import { contractOf, keepKnownTypes, callTool, firstText, diffContract, rawValuesIn } from '../src/contract/skeleton.mjs';
 import { startLocalWorker } from './lib/local-worker.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -158,6 +158,13 @@ function buildCase(spec, c, contract) {
 }
 
 function write(spec, cases, provenance) {
+  const file = fixtureFile(spec.tool);
+  const onFile = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).cases : [];
+  for (const c of cases) {
+    // Same question only: other arguments may have another shape. An error has its own.
+    const old = onFile.find((o) => o.name === c.name && JSON.stringify(o.arguments) === JSON.stringify(c.arguments));
+    if (old && old.contract.isError === c.contract.isError) c.contract.envelope = keepKnownTypes(old.contract.envelope, c.contract.envelope);
+  }
   const fixture = {
     tool: spec.tool,
     planGated: Boolean(spec.planGated),
@@ -166,7 +173,7 @@ function write(spec, cases, provenance) {
     provenance,
     cases,
   };
-  writeFileSync(fixtureFile(spec.tool), `${JSON.stringify(fixture, null, 2)}\n`);
+  writeFileSync(file, `${JSON.stringify(fixture, null, 2)}\n`);
   return spec.tool;
 }
 

@@ -77,6 +77,19 @@ export function shapeOf(value) {
   return typeof value;
 }
 
+/**
+ * A re-pin must not loosen the contract. A field that is null (or a list that is
+ * empty) in today's row matches anything, so the type already on file is kept.
+ * Everything else, a changed type, a new field, a dropped field, is as captured.
+ */
+export function keepKnownTypes(known, captured) {
+  if (known === undefined || known === null) return captured;
+  if (captured === NULLABLE || captured === null) return known;
+  if (typeof known !== 'object' || typeof captured !== 'object') return captured;
+  if ('_array' in known !== '_array' in captured) return captured;
+  return Object.fromEntries(Object.entries(captured).map(([k, v]) => [k, keepKnownTypes(known[k], v)]));
+}
+
 /** Human-readable differences between two shapes (empty array = unchanged). */
 export function diffShape(expected, actual, path = '') {
   const at = path || '(root)';

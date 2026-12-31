@@ -123,12 +123,12 @@ logs, histories and screenshots.
 |---------|----------|-----------|
 | 13F institutional holdings | 88M+ rows, 2013 → today, family-consolidated | latest quarter |
 | Insider trades (Forms 3/4/5) | 11M+ transactions, open-market classified | trailing 92 days |
-| Congress trading | STOCK Act disclosures, both chambers | trailing 92 days |
+| Congress trading | STOCK Act disclosures, both chambers | every trade on file; without a key 25 rows a request, first page only |
 | Crypto ETF exposure | Institutional spot-BTC-ETF holdings from 13F | latest quarter |
 | Form 144 | Planned insider sales (forward-looking) | trailing 92 days |
 | Fails-to-deliver + Reg SHO | Short-side stress footprints | trailing 92 days |
 | Stock prices & financials | Daily OHLCV + XBRL-derived 10-K/10-Q statements incl. cash, capex, free cash flow, buybacks, dividends | prices: trailing 365 days · statements: latest quarter |
-| SEC filings gateway | Any filing document, signed shareable links | list and index; not the documents |
+| SEC filings gateway | Any filing document, signed shareable links | list (about each filer's latest 1,000 filings) and index; not the documents |
 | Macro (Treasury, Fed, CPI, OFR stress) | Daily federal sources | not open |
 | European disclosures (SE, NL, DK, UK) | Insider dealings (PDMR), major holdings, net short positions (not UK), annual reports; per-row source credit. Live: all four since 2026-10-17 (UK has no short positions) -- `get_eu_markets` shows what is live | trailing window |
 
@@ -203,10 +203,12 @@ meigu.io is free: nothing is for sale, and there is no plan to buy. This is what
 | Requests | 1,000 an hour per network address (REST); over MCP, callers whose AI service shares an address share it | 200 a day |
 | Rows in one answer | 25 on most lists, first page only | up to 500, with further pages |
 | 13F holdings, holders, crypto-ETF exposure | the latest settled quarter, and a newer one while it is being filed | the same |
-| Insider trades, Congress, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
+| Insider trades, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
+| Congress trades | every trade on file, no date limit; 25 rows a request, first page only | the same trades, up to 500 rows a request, with further pages |
+| List of a company's SEC filings and their files | no date limit of ours: SEC's own recent list, about the latest 1,000 filings, which can reach back years; 200 a request | the same |
 | Daily prices | the trailing 365 days | the same |
 | Financial statements | the latest quarter | the same |
-| Earlier history, annual statements, filing documents, Treasury / Fed / CPI / stress series | not open at present | the same |
+| Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |
 
 A request outside this returns an error with the code `PLAN_REQUIRED` or `SIGNIN_REQUIRED`: the data is withheld, not missing.
 Signing up on meigu.io is free, but the site has no page that creates an API key yet, so an account does not change this table.

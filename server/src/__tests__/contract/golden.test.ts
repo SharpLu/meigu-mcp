@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   shapeOf,
   diffShape,
+  keepKnownTypes,
   normalizeLine,
   rawValuesIn,
   textSkeleton,
@@ -156,6 +157,13 @@ describe("envelope shape", () => {
     const a = contractOf({ result: { content: [{ type: "text", text: "x" }] } });
     const b = contractOf({ result: { content: [{ type: "resource", text: "x" }] } });
     expect(diffContract(a, b).join(" ")).toContain("content types");
+  });
+
+  it("a re-pin keeps a known type when today's value is null, and nothing else", () => {
+    const known = shapeOf({ votes: "1", gone: "x", n: 1, rows: [{ a: 1 }], more: [1] });
+    const today = shapeOf({ votes: null, added: true, n: "1", rows: [{ a: null }], more: [] });
+    expect(keepKnownTypes(known, today)).toEqual(shapeOf({ votes: "1", added: true, n: "1", rows: [{ a: 1 }], more: [1] }));
+    expect(keepKnownTypes(shapeOf({ issuer: { a: 1 } }), shapeOf({ issuer: null }))).toEqual(shapeOf({ issuer: { a: 1 } }));
   });
 
   it("never compares the rendered text as a value (shapeOf/diffShape sanity)", () => {

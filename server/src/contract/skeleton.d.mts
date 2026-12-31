@@ -64,6 +64,7 @@ export interface GateResult {
 
 export const NULLABLE: 'null';
 export function shapeOf(value: unknown): Shape;
+export function keepKnownTypes(known: Shape | undefined, captured: Shape): Shape;
 export function diffShape(expected: Shape, actual: Shape, path?: string): string[];
 export function normalizeLine(line: string): string;
 export function rawValuesIn(line: string): string[];

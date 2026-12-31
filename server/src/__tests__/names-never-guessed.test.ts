@@ -72,7 +72,7 @@ describe("institutions", () => {
       expect(r.isError).toBe(false);
       expect(r.text).toMatch(/^NOT ANSWERED/);
       // one registered name: confirm it; "ask which" would be a question with one answer
-      expect(r.text).toContain("Confirm with the user that this is the one meant, then call again with its CIK.");
+      expect(r.text).toContain("One filer came up; its name is not the same, at most similar. Confirm with the user that this is the one meant, then call again with its CIK.");
       expect(r.text).not.toMatch(/ask which is meant|share the name|The filers below/);
       expect(r.sc).toMatchObject({ status: "choose", filer: null, [rows]: null, candidates: [{ cik: "1505817", name: "Fiera Capital Corp", latest_quarter: "2026-09-30", portfolio_value: "40000000000" }] });
       expect(paths()).toEqual(["/api/v1/institutions", "/api/v1/search"]);
