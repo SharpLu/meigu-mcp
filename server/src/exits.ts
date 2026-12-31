@@ -75,7 +75,7 @@ export async function positionExits(config: KoConfig, a: {
       const ticker = str(r.ticker);
       const kind = num(r.prev_shares) === 0 && num(r.prev_value) > 0 ? "other_security" as const : "stock" as const;
       const row = {
-        kind, cusip: str(r.cusip), ticker, issuer: str(r.name_of_issuer), quarter_date: str(r.quarter_date), 
+        kind, cusip: str(r.cusip), ticker, issuer: str(r.name_of_issuer), quarter_date: str(r.quarter_date),
         previous_shares: kind === "stock" ? dec(r.prev_shares) : null, previous_value: dec(r.prev_value), several_lines: false,
       };
       if (kind === "stock" && ticker && held.has(ticker)) continue;

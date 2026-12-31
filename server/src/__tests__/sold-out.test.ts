@@ -130,6 +130,15 @@ describe("get_institution_holdings: what was sold out", () => {
     expect((await ask({ ticker: "PDD" })).out).toBeNull();
   });
 
+  it("a family's history cut to the open quarter does not claim the earlier ones were empty", async () => {
+    const softwall = { policy_version: "v1", window_start: Q, window_end: "2026-12-31", effective_period: Q, date_basis: "quarter_date", row_cap: 25, truncated: false, returned: 1 };
+    api({ held: [held("NVDA", { action: "TRIMMED", share_change: "-441000" })], meta: { ...FAMILY, softwall } });
+    const r = await ask({ ticker: "NVDA" });
+    expect(r.out).toBeNull();
+    expect(r.text).not.toMatch(/without a row|without the position/);
+    expect(r.text).toContain("Earlier quarters can be missing here because they are not open");
+  });
+
   it("the list fails: the holdings stand and the gap is named", async () => {
     api({ held: [held("PDD")], gone: new Error("down") });
     const r = await ask();

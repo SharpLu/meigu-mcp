@@ -309,11 +309,11 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
             "",
             "| Ticker | Issuer | Shares before | Value before |",
             "|--------|--------|---------------|--------------|",
-            ...rows.map((r) => `| **${r.ticker ?? "no ticker"}** | ${r.issuer ?? "—"}${r.kind === "stock" ? "" : " (a note or other security, not the common stock)"} | ${r.several_lines ? "more than one filer reported it; not added up" : fmtIntExact(r.previous_shares)} | ${r.previous_value === null ? "—" : fmtMoney(r.previous_value)} |`),
+            ...rows.map((r) => `| **${r.ticker ?? "no ticker"}** | ${r.issuer ?? "—"}${r.kind === "stock" ? "" : r.ticker ? " (no share count on file: can be a note, not the common stock)" : " (a note or other security, not the common stock)"} | ${r.several_lines ? "more than one filer reported it; not added up" : fmtIntExact(r.previous_shares)} | ${r.previous_value === null ? "—" : fmtMoney(r.previous_value)} |`),
           );
         }
       } else if (isHistory && page === 1) {
-        lines.push("", "*A quarter without a row is one without the position: if the newest row is older than this manager's latest 13F, the position has ended.*");
+        lines.push("", "*If the newest row is older than this manager's latest 13F, the position has ended. Earlier quarters can be missing here because they are not open.*");
       } else if (page > 1 && !tickerFilter) {
         lines.push("", "*Positions sold out since the previous 13F are listed with page=1.*");
       }
