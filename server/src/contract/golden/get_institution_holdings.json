@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:59180",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -12,10 +12,11 @@
     {
       "name": "normal",
       "arguments": {
-        "institution": "1067983",
+        "institution": "102909",
+        "entity": "filer",
         "limit": 5
       },
-      "why": "A CIK (not a name) so no resolveInstitution preamble line; the 13F holdings table.",
+      "why": "A CIK (not a name) so no resolveInstitution preamble line; the 13F holdings table, and the table of positions sold out. An index manager: some positions end every quarter, so that table is always there (a filer that sells out of nothing gets a sentence instead, and next quarter it may be the other way).",
       "contract": {
         "envelope": {
           "id": "number",
@@ -37,7 +38,7 @@
                 "cik": "string",
                 "latest_quarter": "string",
                 "name": "string",
-                "person": "string",
+                "person": "null",
                 "portfolio_value": "string",
                 "reporting_now": "boolean"
               },
@@ -96,6 +97,22 @@
                 }
               },
               "security_grain": "string",
+              "sold_out": {
+                "rows": {
+                  "_array": {
+                    "cusip": "string",
+                    "issuer": "string",
+                    "kind": "string",
+                    "previous_shares": "string",
+                    "previous_value": "string",
+                    "quarter_date": "string",
+                    "several_lines": "boolean",
+                    "ticker": "string"
+                  }
+                },
+                "status": "string",
+                "total": "number"
+              },
               "status": "string",
               "ticker_filter": "null",
               "view": "string"
@@ -109,7 +126,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT **Filer:** Berkshire Hathaway Inc -- Warren Buffett (巴菲特) -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "TEXT **Filer:** VANGUARD GROUP INC -- CIK <VAL> -- <VAL> quarter <DATE>",
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
@@ -121,7 +138,167 @@
               "BLANK",
               "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
+              "BLANK",
+              "H3 Sold out -- quarter <DATE>",
+              "TEXT <VAL> positions in the previous <VAL> not in this one. Usually sold; a merger, a change of ticker, or an option or warrant that expired looks the same, and a <VAL> does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned. Only <VAL> are listed, not the largest ones. The count can include notes and other securities: a row marked so says nothing about the common stock, which may still be held.*",
+              "BLANK",
+              "THEAD Ticker | Issuer | Shares before | Value before",
+              "TBODY"
+            ],
+            "tables": [
+              {
+                "columns": [
+                  "#",
+                  "Ticker",
+                  "Issuer",
+                  "Value",
+                  "Shares",
+                  "Weight",
+                  "Change",
+                  "Action"
+                ],
+                "dataRows": 5
+              },
+              {
+                "columns": [
+                  "Ticker",
+                  "Issuer",
+                  "Shares before",
+                  "Value before"
+                ],
+                "dataRows": 25
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "family_sold_out",
+      "arguments": {
+        "institution": "102909",
+        "limit": 5
+      },
+      "why": "A family too large for one page: what was sold out is refused in words, never left out in silence.",
+      "contract": {
+        "envelope": {
+          "id": "number",
+          "jsonrpc": "string",
+          "result": {
+            "content": {
+              "_array": {
+                "text": "string",
+                "type": "string"
+              }
+            },
+            "structuredContent": {
+              "candidates": {
+                "_array": null
+              },
+              "entity_grain": "string",
+              "family": {
+                "canonical_cik": "string",
+                "name": "string",
+                "slug": "string"
+              },
+              "filer": {
+                "cik": "string",
+                "latest_quarter": "string",
+                "name": "string",
+                "person": "null",
+                "portfolio_value": "string",
+                "reporting_now": "boolean"
+              },
+              "paging": {
+                "continuation": "string",
+                "has_more": "boolean",
+                "next_page": "null",
+                "page": "number",
+                "per_page": "number",
+                "plan_row_cap": "number",
+                "returned": "number",
+                "total_count": "number",
+                "truncated_by_plan": "boolean"
+              },
+              "plan_limit": {
+                "continuation": "string",
+                "date_basis": "string",
+                "effective_period": "string",
+                "policy_version": "string",
+                "row_cap": "number",
+                "truncated": "boolean",
+                "window_end": "string",
+                "window_start": "string"
+              },
+              "position_basis": "string",
+              "quarter_date": "string",
+              "quarters": {
+                "_array": "string"
+              },
+              "requested": "string",
+              "requested_cik": "string",
+              "resolved_cik": "string",
+              "rows": {
+                "_array": {
+                  "action": "string",
+                  "call_shares": "string",
+                  "cik": "string",
+                  "equity_shares": "string",
+                  "has_option_legs": "boolean",
+                  "holding_value": "string",
+                  "issuer": "string",
+                  "portfolio_weight_pct": "string",
+                  "put_shares": "string",
+                  "quarter_date": "string",
+                  "reported_by_members": "number",
+                  "security_grain": "string",
+                  "share_change": "string",
+                  "share_classes": {
+                    "_array": null
+                  },
+                  "shares_held": "string",
+                  "ticker": "string",
+                  "tickers": {
+                    "_array": "string"
+                  }
+                }
+              },
+              "security_grain": "string",
+              "sold_out": {
+                "rows": "null",
+                "status": "string",
+                "total": "null"
+              },
+              "status": "string",
+              "ticker_filter": "null",
+              "view": "string"
+            }
+          }
+        },
+        "isError": false,
+        "contentTypes": [
+          "text"
+        ],
+        "blocks": [
+          {
+            "lines": [
+              "TEXT **Filer:** VANGUARD GROUP INC -- CIK <VAL> -- <VAL> quarter <DATE>",
+              "H2 <VAL> Holdings — Quarter: <DATE>",
+              "TEXT **Positions shown:** <VAL> of <VAL>",
+              "TEXT **Entity grain:** family -- VANGUARD GROUP INC <VAL> consolidated across its <VAL> filers (requested <VAL> Pass entity='filer' for only the requested CIK's own <VAL>",
+              "TEXT **Security grain:** rows marked † merge several share classes of one issuer (issuer total); the per-class breakdown is listed under the table.",
+              "TEXT *Open window: quarter_date <DATE> to <DATE> (period <DATE>). Earlier data exists but is not open here -- it is not absent.*",
+              "BLANK",
+              "THEAD # | Ticker | Issuer | Value | Shares | Weight | Change | Action",
+              "TBODY",
+              "BLANK",
+              "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
+              "BLANK",
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
+              "BLANK",
+              "H3 Sold out",
+              "TEXT Not listed for this manager family: a stock one of its filers dropped may still be held by another. Pass entity='filer' for the filer's own list. Do not say that nothing was sold out."
             ],
             "tables": [
               {
@@ -214,9 +391,9 @@
       "name": "chinese_name",
       "arguments": {
         "institution": "李录",
-        "limit": 5
+        "ticker": "GOOG"
       },
-      "why": "A Chinese name from meigu.io's own list: Himalaya Capital, CIK 1709323, named in the answer.",
+      "why": "A Chinese name from meigu.io's own list: Himalaya Capital, CIK 1709323, named in the answer. One stock still held, so the sold-out part (which differs from quarter to quarter) is not in it.",
       "contract": {
         "envelope": {
           "id": "number",
@@ -287,11 +464,7 @@
                   "security_grain": "string",
                   "share_change": "string",
                   "share_classes": {
-                    "_array": {
-                      "holding_value": "string",
-                      "shares_held": "string",
-                      "ticker": "string"
-                    }
+                    "_array": null
                   },
                   "shares_held": "string",
                   "ticker": "string",
@@ -301,8 +474,9 @@
                 }
               },
               "security_grain": "string",
+              "sold_out": "null",
               "status": "string",
-              "ticker_filter": "null",
+              "ticker_filter": "string",
               "view": "string"
             }
           }
@@ -318,15 +492,11 @@
               "H2 <VAL> Holdings — Quarter: <DATE>",
               "TEXT **Positions shown:** <VAL> of <VAL>",
               "TEXT **Entity grain:** filer -- the <VAL> of CIK <VAL> only.",
-              "TEXT **Security grain:** rows marked † merge several share classes of one issuer (issuer total); the per-class breakdown is listed under the table.",
+              "TEXT **Security grain:** security -- only GOOG; other share classes of the same issuer are not included.",
               "TEXT *Open window: quarter_date <DATE> to <DATE> (period <DATE>). Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
               "THEAD # | Ticker | Issuer | Value | Shares | Weight | Change | Action",
-              "TBODY",
-              "BLANK",
-              "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
-              "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
+              "TBODY"
             ],
             "tables": [
               {
@@ -340,7 +510,7 @@
                   "Change",
                   "Action"
                 ],
-                "dataRows": 5
+                "dataRows": 1
               }
             ]
           }
@@ -400,6 +570,7 @@
               "resolved_cik": "null",
               "rows": "null",
               "security_grain": "string",
+              "sold_out": "null",
               "status": "string",
               "ticker_filter": "null",
               "view": "string"
@@ -522,6 +693,7 @@
                 }
               },
               "security_grain": "string",
+              "sold_out": "null",
               "status": "string",
               "ticker_filter": "string",
               "view": "string"

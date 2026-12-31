@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -206,7 +206,7 @@
             "lines": [
               "H2 Michael T. McCaul — Trading History",
               "BLANK",
-              "TEXT No machine-readable trades returned for this member.",
+              "TEXT No machine-readable trades returned for this member. That is not proof that the member made none.",
               "BLANK",
               "TEXT **Coverage:** <VAL> disclosure filings were filed on paper; those are published as scans, are not machine-readable, and any trades they contain are absent from this response."
             ],

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { resolveSecurity, securityLine } from "../security.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, fmtIntExact } from "../paging.js";
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, fmtIntExact } from "../paging.js";
 import { FTD_OUTPUT, TREASURY_YIELDS_OUTPUT, FED_RATES_OUTPUT, ECONOMIC_OUTPUT, STRESS_OUTPUT } from "../output-schemas.js";
 import { str } from "../paging.js";
 
@@ -91,7 +91,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
         })),
       };
       if (!rows || rows.length === 0) {
-        return { content: [{ type: "text", text: "No Treasury yield data available." }], structuredContent: treasury };
+        return { content: [{ type: "text", text: "No Treasury yield rows came back. That is missing data, not a yield of zero." }], structuredContent: treasury };
       }
 
       const lines: string[] = [
@@ -144,7 +144,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
         })),
       };
       if (!rows || rows.length === 0) {
-        return { content: [{ type: "text", text: "No Federal Reserve rate data available." }], structuredContent: fed };
+        return { content: [{ type: "text", text: "No Federal Reserve rate rows came back. That is missing data, not a rate of zero." }], structuredContent: fed };
       }
 
       const lines: string[] = [
@@ -238,7 +238,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       };
 
       if (rows.length === 0) {
-        return { content: [{ type: "text", text: "No economic indicator data available." }], structuredContent: econ };
+        return { content: [{ type: "text", text: noRows(econPaging, "No economic indicator rows came back. That is missing data, not a value of zero.") }], structuredContent: econ };
       }
 
       const lines: string[] = [
@@ -328,7 +328,11 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
 
       if (rows.length === 0) {
         return {
-          content: [{ type: "text", text: `No FTD data found for ${t}.\n${securityLine(security)}` }],
+          content: [{ type: "text", text: [
+            noRows(paging, `No fails-to-deliver row on file for ${t} in the last ${days} days. SEC publishes these weeks late and lists a symbol only on days with a balance: recent dates may not be out yet, and earlier dates were not searched.`),
+            securityLine(security),
+            windowLine(env.meta, false),
+          ].filter(Boolean).join("\n") }],
           structuredContent: structured,
         };
       }
@@ -392,7 +396,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       };
 
       if (rows.length === 0) {
-        return { content: [{ type: "text", text: "No financial stress data available." }], structuredContent: stress };
+        return { content: [{ type: "text", text: noRows(stress.paging, "No financial stress rows came back. That is missing data, not a value of zero.") }], structuredContent: stress };
       }
 
       const lines: string[] = [

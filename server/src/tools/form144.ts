@@ -41,7 +41,7 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
         ...(sec ? [securityLine(sec.security)] : []),
         `*${notices.length} filings returned*\n`,
       ];
-      const w = windowLine(env.meta);
+      const w = windowLine(env.meta, notices.length > 0);
       if (w) lines.push(`${w}\n`);
 
       if (notices.length > 0) {
@@ -67,7 +67,10 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
           lines.push(`\n*More notices exist than this answer shows${p.plan_row_cap !== null ? ` (cap without an API key: ${p.plan_row_cap} rows)` : ""}.*`);
         }
       } else {
-        lines.push("\nNo Form 144 notices found.");
+        lines.push(
+          `\nNo Form 144 on file matches these filters${w ? " inside the open window; earlier dates were not searched" : ""}. ` +
+            "That is not proof that nobody planned a sale: small sales (up to 5,000 shares and $50,000 in three months) need no notice.",
+        );
       }
 
       return {

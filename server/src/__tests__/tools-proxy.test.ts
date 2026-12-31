@@ -134,6 +134,6 @@ describe("get_stock_price series mode (Fix 3)", () => {
   it("handles empty price data gracefully", async () => {
     mock.mockResolvedValue([] as unknown as never);
     const res = await tools.get("get_stock_price")!.handler({ ticker: "ZZZZ" });
-    expect(res.content[0].text).toContain("No price data");
+    expect(res.content[0].text).toContain("No daily price on file for ZZZZ");
   });
 });

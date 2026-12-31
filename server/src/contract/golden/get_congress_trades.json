@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -171,7 +171,7 @@
             "lines": [
               "H2 Congress Trades",
               "BLANK",
-              "TEXT No congress trades found matching the criteria."
+              "TEXT No trade on file matches these filters. That is not proof that none was made: disclosures filed on paper are not all read, and a trade disclosed without a ticker is not found by ticker."
             ],
             "tables": []
           }

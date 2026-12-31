@@ -4,7 +4,7 @@ import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, KoApiError, type KoConfig, type KoMeta } from "../ko-fetch.js";
 import { hasHan, loadSiteNames, siteMembers } from "../site-names.js";
 import { hasWholeWords, isPerson } from "../person-match.js";
-import { int, pagingOf, pagingLines, planLimitOf, str } from "../paging.js";
+import { int, noRows, pagingOf, pagingLines, planLimitOf, str } from "../paging.js";
 import { CONGRESS_TRADES_OUTPUT, CONGRESS_MEMBER_OUTPUT } from "../output-schemas.js";
 
 interface Candidate { name: string; slug: string | null; trades: number | null }
@@ -133,7 +133,11 @@ export function registerCongressTools(server: McpServer, config: KoConfig) {
           );
         }
       } else {
-        lines.push("No congress trades found matching the criteria.");
+        lines.push(noRows(
+          pagingOf(env.meta, { page, limit, returned: 0 }),
+          "No trade on file matches these filters. That is not proof that none was made: disclosures filed on paper are not all read" +
+            (ticker ? ", and a trade disclosed without a ticker is not found by ticker." : "."),
+        ));
       }
 
       if (env.meta.softwall || env.meta.total_count !== undefined) {
@@ -218,7 +222,7 @@ export function registerCongressTools(server: McpServer, config: KoConfig) {
           );
         }
       } else {
-        lines.push("\nNo machine-readable trades returned for this member.");
+        lines.push(`\n${noRows(pagingOf(env.meta, { page, limit, returned: 0 }), "No machine-readable trades returned for this member. That is not proof that the member made none.")}`);
       }
       // Mixed paper/electronic histories also need the upstream caveat.
       if (coverage?.note) lines.push(`\n**Coverage:** ${coverage.note}`);

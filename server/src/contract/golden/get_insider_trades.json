@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -300,9 +300,9 @@
               "H2 Insider Trades — ZZZQQ (period <VAL>",
               "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean",
               "TEXT *Grain: one row per insider per trade date, AGGREGATING every Form <VAL> line that day (`Lines`). P/S = SEC codes P (purchase) / S (sale), open market or private; dollar totals cover priced lines only and say so when lines are unpriced. All acquired/disposed also count grants, option/RSU exercises (M), shares withheld for tax (F), gifts (G), etc. -- never read those as a sale decision. For the individual lines, call again with executive_cik = the insider's CIK.*",
-              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. History outside this window is not open here.*",
               "BLANK",
-              "TEXT No insider trades found for ZZZQQ in period <VAL> inside the open window."
+              "TEXT No Form <VAL> trades on file for ZZZQQ in period <VAL> inside the open window. Earlier dates were not searched."
             ],
             "tables": []
           }

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -174,7 +174,7 @@
             "lines": [
               "H2 Insider Traders — Page <VAL>",
               "TEXT *Grain: one row per insider per trade date. P/S = SEC codes P (purchase) / S (sale), open market or private; All Disposed also counts tax withholding, gifts and other non-market dispositions.*",
-              "TEXT *Open window: trade_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
+              "TEXT *Open window: trade_date <DATE> to <DATE>. History outside this window is not open here.*",
               "BLANK",
               "TEXT No insider trade found for \"zzzqqq\". This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first)."
             ],

@@ -59,7 +59,7 @@ describe("institutions", () => {
   it("李录: the answer names the filer, the CIK and the quarter", async () => {
     upstream((p) => (p === "/api/v1/institutions" ? [{ cik: "1709323", name: "Himalaya Capital Management LLC", is_current_filer: true }] : { data: [HOLDING], meta: { entity_grain: "filer", requested_cik: "1709323" } }));
     const r = await call("get_institution_holdings", { institution: "李录" });
-    expect(paths()).toEqual(["/api/v1/institutions", "/api/v1/holdings/1709323"]);
+    expect([...new Set(paths())]).toEqual(["/api/v1/institutions", "/api/v1/holdings/1709323"]);
     expect(r.text).toContain("**Filer:** Himalaya Capital Management LLC -- Li Lu (李录) -- CIK 1709323 -- 13F quarter 2026-09-30");
     expect(r.sc).toMatchObject({ status: "answered", filer: { cik: "1709323", name: "Himalaya Capital Management LLC" }, candidates: [], quarter_date: "2026-09-30" });
   });

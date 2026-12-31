@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -158,7 +158,7 @@
               "H2 Institutional Holders of Spot Crypto ETFs — ZZZQQ",
               "TEXT **Total holders:** <VAL> · Page <VAL>",
               "BLANK",
-              "TEXT No institutional holders found."
+              "TEXT No <VAL> filer on file holds ZZZQQ. Only the spot crypto ETFs meigu.io tracks are searched (get_crypto_exposure lists them), in the latest <VAL> quarter; an ETF outside that list gives this same answer."
             ],
             "tables": []
           }

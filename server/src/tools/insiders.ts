@@ -6,7 +6,7 @@ import { nameWords } from "../site-names.js";
 import { hasWholeWords, isPerson } from "../person-match.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { fmtMoney, fmtShares, num } from "../format.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, bool, fmtIntExact, fmtUsdExact } from "../paging.js";
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, bool, fmtIntExact, fmtUsdExact } from "../paging.js";
 import { INSIDER_TRADES_OUTPUT, INSIDER_TRADERS_OUTPUT } from "../output-schemas.js";
 
 export function registerInsiderTools(server: McpServer, config: KoConfig) {
@@ -102,7 +102,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
             "P (purchase) and S (sale) are open-market or private purchases/sales; every other code is a grant, " +
             "exercise, withholding, gift or other non-sale event.*",
         ];
-        const w = windowLine(env.meta);
+        const w = windowLine(env.meta, rows.length > 0);
         if (w) lines.push(w);
         lines.push("");
         if (rows.length > 0) {
@@ -114,7 +114,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
             );
           }
         } else {
-          lines.push(`No Form 4 transaction lines found for insider CIK ${cik} in ${t}${env.meta.softwall ? " inside the open window" : ""}.`);
+          lines.push(noRows(paging, `No Form 4 transaction lines on file for insider CIK ${cik} in ${t}${env.meta.softwall ? " inside the open window. Earlier dates were not searched" : ""}.`));
         }
         lines.push(...pagingLines(paging));
         return {
@@ -171,7 +171,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           "grants, option/RSU exercises (M), shares withheld for tax (F), gifts (G), etc. -- never read those as a " +
           "sale decision. For the individual lines, call again with executive_cik = the insider's CIK.*",
       ];
-      const w = windowLine(env.meta);
+      const w = windowLine(env.meta, rows.length > 0);
       if (w) lines.push(w);
       lines.push("");
       if (rows.length > 0) {
@@ -184,7 +184,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           );
         }
       } else {
-        lines.push(`No insider trades found for ${t} in period ${period}${env.meta.softwall ? " inside the open window" : ""}.`);
+        lines.push(noRows(paging, `No Form 4 trades on file for ${t} in period ${period}${env.meta.softwall ? " inside the open window" : ""}. ${period === "ALL" ? "Only Form 4 reports are searched." : "Earlier dates were not searched."}`));
       }
       lines.push(...pagingLines(paging));
 
@@ -300,15 +300,16 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           "All Disposed also counts tax " +
           "withholding, gifts and other non-market dispositions.*",
       ];
-      const w = windowLine(env.meta);
+      const w = windowLine(env.meta, traders.length > 0);
       if (w) lines.push(w);
       if (loose.length > 0) {
         lines.push(`*"${search}" is only part of a longer word in these names, so they are other people: ${loose.join("; ")}.*`);
       }
+      const paging = pagingOf(env.meta, { page, limit, returned: traders.length });
       if (traders.length === 0) {
         lines.push(
           "",
-          `No insider trade found for${search ? ` "${search}"` : " this page"}. This is not a statement that the person made none: the feed covers recent trades and matches names as filed (surname first).`,
+          noRows(paging, `No insider trade found${search ? ` for "${search}"` : ""}. This is not a statement that ${search ? "the person made none" : "none was made"}: the feed covers recent trades and matches names as filed (surname first).`),
         );
         if (candidates.length > 0) {
           lines.push(
@@ -329,7 +330,6 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         );
       }
 
-      const paging = pagingOf(env.meta, { page, limit, returned: traders.length });
       lines.push(...pagingLines(paging));
 
       return {

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -64,8 +64,9 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No FTD data found for ZZZQQ.",
-              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean"
+              "TEXT No fails-to-deliver row on file for ZZZQQ in the last <VAL> days. SEC publishes these weeks late and lists a symbol only on days with a balance: recent dates may not be out yet, and earlier dates were not searched.",
+              "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean",
+              "TEXT *Open window: settlement_date <DATE> to <DATE>. History outside this window is not open here.*"
             ],
             "tables": []
           }

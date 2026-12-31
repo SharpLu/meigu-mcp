@@ -28,10 +28,10 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - get_gov_contracts(ticker, period, fiscal_year, from, to, agency, sub_agency, include, award_id, sort, page, limit): issuer obligations or attributed award actions
 - search_gov_contracts(view, ticker, agency, sub_agency, period, fiscal_year, from, to, recipient, naics, award_type, min_amount, sort_actions, sort_companies, page, limit): actions or companies
 - search(query, limit): universal search across institutions, stocks, Congress members
-- get_institution_holdings(institution, ticker, entity, page, limit): 13F holdings by CIK or by name (English or Chinese); a name that is not exactly one filer returns candidates, never holdings; states entity grain (filer vs family) and security grain (share classes merged vs one security)
+- get_institution_holdings(institution, ticker, entity, page, limit): 13F holdings, and on page 1 the positions sold out since the previous 13F, by CIK or by name (English or Chinese); a name that is not exactly one filer returns candidates, never holdings; states entity grain (filer vs family) and security grain (share classes merged vs one security)
 - list_institutions(search, page, limit): 13F filers ranked by portfolio value
 - get_stock_profile(ticker): company info + ownership summary
-- get_stock_holders(ticker, page, limit): institutional holders of a ticker
+- get_stock_holders(ticker, page, limit): institutional holders of a ticker; page 1 also lists the filers that sold out since their previous 13F
 - get_stock_activity(ticker, quarters): institutional accumulation/distribution trend (omit quarters: only the latest quarter is open)
 - get_stock_price(ticker, period, series, limit): daily OHLCV
 - get_stock_financials(ticker, period_type, limit): XBRL-derived 10-K/10-Q statements -- revenue, net income, EPS, margins, operating cash flow, cash_and_equivalents (excludes short-term investments), total_assets, total_liabilities, capex, free_cash_flow (= operating_cashflow - capex only when both are non-null and capex >= 0, else null), stock_repurchase (buybacks), dividends_paid, investing_cashflow, financing_cashflow, long_term_debt (us-gaap LongTermDebt, includes the current portion). capex / stock_repurchase / dividends_paid are normally a positive cash payment (USD); negative values are passed through as filed or derived; a negative capex makes free_cash_flow null. Only the latest quarter is open; earlier quarters and annual statements are not at present. Example "MSFT buybacks last quarter": get_stock_financials(ticker="MSFT", period_type="quarterly")
@@ -43,7 +43,7 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - get_crypto_exposure(): market-wide institutional spot-BTC-ETF exposure
 - get_crypto_holders(product, page, limit): institutions holding BTC ETFs
 - get_crypto_holder(institution): one institution's crypto exposure
-- sec_list_filings(cik, form_type, from, to, limit): EDGAR filings list
+- sec_list_filings(cik, form_type, from, to, limit): SEC's list of a filer's recent filings (the latest 1,000 or so, or the last year if that is more; not the whole history); the answer names the oldest date on it when nothing matched
 - sec_get_filing_index(cik, accession_no): files inside a filing
 - sec_get_filing_document(cik, accession_no, file, include_excerpt): document + signed link [not open at present: returns an access-limit error]
 - get_ftd_data(ticker, days, page, limit): SEC fails-to-deliver balances (outstanding per settlement date; never sum across dates; not evidence of naked shorting)

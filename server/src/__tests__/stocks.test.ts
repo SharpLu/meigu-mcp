@@ -54,7 +54,7 @@ describe("get_stock_holders — dual response shape", () => {
     expect(out).toContain("5833"); // totalCount rendered
     expect(out).toContain("$173.25B"); // Int64-string holding_value coerced
     expect(out).toContain("915.56M"); // Int64-string shares_held coerced
-    expect(out).not.toMatch(/no institutional holders/i);
+    expect(out).not.toMatch(/No 13F filer on file holds ZZZZ.*not proof that no institution does/);
   });
 
   // Shape B: standard {data:[...],meta} -> ko-fetch hands back a bare array.
@@ -66,21 +66,21 @@ describe("get_stock_holders — dual response shape", () => {
     expect(out).toContain("$173.25B");
     // No quarterDate/totalCount available in bare-array shape -> falls back to row count.
     expect(out).toContain("**Total institutions:** 1");
-    expect(out).not.toMatch(/no institutional holders/i);
+    expect(out).not.toMatch(/No 13F filer on file holds ZZZZ.*not proof that no institution does/);
   });
 
   it("reports no holders when the list is empty (object shape)", async () => {
     mock.mockResolvedValue({ data: [], totalCount: 0, quarterDate: "2026-03-31" });
     const t = tools().get("get_stock_holders")!;
     const out = textOf(await t.handler({ ticker: "ZZZZ" }));
-    expect(out).toMatch(/no institutional holders/i);
+    expect(out).toMatch(/No 13F filer on file holds ZZZZ.*not proof that no institution does/);
   });
 
   it("reports no holders when the list is empty (array shape)", async () => {
     mock.mockResolvedValue([]);
     const t = tools().get("get_stock_holders")!;
     const out = textOf(await t.handler({ ticker: "ZZZZ" }));
-    expect(out).toMatch(/no institutional holders/i);
+    expect(out).toMatch(/No 13F filer on file holds ZZZZ.*not proof that no institution does/);
   });
 });
 
