@@ -59,7 +59,7 @@ describe("get_crypto_holders", () => {
     mock.mockResolvedValue({ total_count: 0, holders: [] });
     const t = tools().get("get_crypto_holders")!;
     const out = textOf(await t.handler({}));
-    expect(out).toMatch(/no institutional holders/i);
+    expect(out).toMatch(/No 13F filer on file holds .*gives this same answer/);
   });
 });
 

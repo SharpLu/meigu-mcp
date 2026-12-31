@@ -475,13 +475,13 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
         const latest = str(m.latest_source_date);
         if (latest) lines.push(`*Latest source date in meigu.io: ${latest}.*`);
         if (issuer) lines.push(`*Issuer filter: \`${issuer}\` (matched through its LEI/ISIN/name closure in this market).*`);
-        const w = windowLine(m);
+        const w = windowLine(m, rows.length > 0);
         if (w) lines.push(w);
         lines.push("");
         if (rows.length) {
           lines.push(...table(dataset, rows));
         } else {
-          lines.push(`No ${meta.label.toLowerCase()} rows${m.softwall ? " inside the open window" : ""} for this request.`);
+          lines.push(`No ${meta.label.toLowerCase()} rows on file${m.softwall ? " inside the open window" : ""} for this request. That is not proof that none was published.`);
         }
         const paging = pagingOf(m, { page, limit, returned: rows.length });
         lines.push(...pagingLines(paging));
@@ -583,7 +583,7 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
           continue;
         }
         if (!rows.length) {
-          lines.push(`No rows for this issuer${env.meta.softwall ? " inside the open window" : ""}.`);
+          lines.push(`No rows on file for this issuer${env.meta.softwall ? " inside the open window" : ""}. That is not proof that none was published.`);
           continue;
         }
         lines.push(...table(ds, rows));

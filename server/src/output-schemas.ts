@@ -492,6 +492,9 @@ export const FORM144_OUTPUT = {
 export const FILINGS_LIST_OUTPUT = {
   cik: z.string(),
   filters: z.object({ form_type: Str, from: Str, to: Str }),
+  searched: z.literal("sec_recent_filings_list").describe("SEC's list of the filer's recent filings (about the latest 1,000), not its whole history: no rows is not proof that no such filing exists"),
+  list_oldest_filing_date: Str.describe("Oldest filing date read from that list; null = not looked up (rows came back and no start date cut them) or could not be read"),
+  list_read_to_end: z.boolean().nullable().describe("false = the list goes back further than list_oldest_filing_date"),
   rows: z.array(z.object({ filing_date: Str, form: Str, accession: Str, primary_document: Str, description: Str })),
 };
 

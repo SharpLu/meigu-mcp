@@ -5,7 +5,7 @@ import { koFetch, asEnvelope, type KoConfig, type KoMeta } from "../ko-fetch.js"
 import { resolveInstitution, notResolvedText, resolutionOut, filerLine, oldQuarterLine, type Resolution } from "../resolve.js";
 import { loadSiteNames, siteInvestors, personLabel } from "../site-names.js";
 import { fmtMoney, fmtShares, fmtPct2, num } from "../format.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
 import { INSTITUTION_HOLDINGS_OUTPUT, LIST_INSTITUTIONS_OUTPUT } from "../output-schemas.js";
 
 interface FamilyRef { slug: string | null; name: string | null; canonical_cik: string | null }
@@ -244,7 +244,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
             ? "**Security grain:** security (one row per security)."
             : "**Security grain:** rows marked † merge several share classes of one issuer (issuer total); the per-class breakdown is listed under the table.",
       );
-      const w = windowLine(meta);
+      const w = windowLine(meta, holdings.length > 0);
       if (w) lines.push(w);
       lines.push("");
 
@@ -274,7 +274,13 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         if (notes.length) lines.push("", ...notes.map((x) => `*${x}*`));
         lines.push(...pagingLines(paging));
       } else {
-        lines.push("No holdings found.");
+        lines.push(noRows(
+          paging,
+          (historyRequest
+            ? `No ${tickerFilter} position on file for this manager family${w ? " inside the open window; other quarters were not searched" : ""}. `
+            : `No ${tickerFilter ? `${tickerFilter} ` : ""}row on file for this filer in the quarter asked for${meta.softwall?.effective_period ? ` (${meta.softwall.effective_period})` : ""}; other quarters were not searched. `) +
+            "A 13F lists only certain US-listed securities: no cash, short positions or most foreign shares.",
+        ));
       }
 
       return {
@@ -357,7 +363,7 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
         lines.push("| # | Name | CIK | Rank | Category | Portfolio Value | Stocks |");
         lines.push("|---|------|-----|------|----------|----------------|--------|");
       } else {
-        lines.push(search ? `No row in the institutions list contains "${search}".` : "No institutions on this page.");
+        lines.push(search ? `No row in the institutions list contains "${search}". The list holds 13F filers only: a firm that files no 13F is not on it.` : "No institutions on this page.");
       }
 
       for (const [i, inst] of institutions.entries()) {

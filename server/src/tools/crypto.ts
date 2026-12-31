@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, KoApiError, type KoConfig } from "../ko-fetch.js";
-import { pagingOf, pagingLines, planLimitOf, dec, int, str } from "../paging.js";
+import { pagingOf, pagingLines, noRows, planLimitOf, dec, int, str } from "../paging.js";
 import { CRYPTO_EXPOSURE_OUTPUT, CRYPTO_HOLDERS_OUTPUT, CRYPTO_HOLDER_OUTPUT } from "../output-schemas.js";
 import { resolveInstitution, notResolvedText, resolutionOut, filerLine, oldQuarterLine } from "../resolve.js";
 import { fmtMoney, fmtShares, fmtPct2, num } from "../format.js";
@@ -41,7 +41,7 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
           );
         }
       } else {
-        lines.push("No crypto-ETF exposure data available.");
+        lines.push("The exposure summary came back empty. That is missing data, not an exposure of zero.");
       }
       return {
         content: [{ type: "text", text: lines.join("\n") }],
@@ -98,7 +98,11 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
           lines.push(...pagingLines(pagingOf({ ...env.meta, total_count: data.total_count ?? env.meta.total_count }, { page, limit, returned: holders.length })));
         } else if (holders.length === limit) lines.push(`\n*Page ${page} — use page=${page + 1} for more.*`);
       } else {
-        lines.push("No institutional holders found.");
+        lines.push(noRows(
+          pagingOf({ ...env.meta, total_count: data.total_count ?? env.meta.total_count }, { page, limit, returned: 0 }),
+          `No 13F filer on file holds ${product ? product.toUpperCase() : "these ETFs"}. Only the spot crypto ETFs meigu.io tracks are searched (get_crypto_exposure lists them), ` +
+            "in the latest 13F quarter; an ETF outside that list gives this same answer.",
+        ));
       }
       return {
         content: [{ type: "text", text: lines.join("\n") }],
@@ -177,7 +181,7 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
           lines.push(`\n*Without an API key positions are capped at ${env.meta.softwall.row_cap} rows; more exist.*`);
         }
       } else {
-        lines.push("No spot crypto-ETF positions for this institution.");
+        lines.push("No position on file in the spot crypto ETFs meigu.io tracks. A 13F does not show coins held directly, or funds outside that list.");
       }
       return {
         content: [{ type: "text", text: lines.join("\n") }],

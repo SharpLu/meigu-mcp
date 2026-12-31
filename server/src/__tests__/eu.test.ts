@@ -173,7 +173,7 @@ describe("EU lists: proxy contract", () => {
   it("a live but empty answer says so in words (no headed empty table)", async () => {
     mock.mockResolvedValue({ data: [], meta: META(0) } as never);
     const r = await call("get_eu_major_holdings", { country: "nl", issuer: "co:kvk:1", page: 1, limit: 25 });
-    expect(textOf(r)).toContain("No major holdings rows for this request.");
+    expect(textOf(r)).toContain("No major holdings rows on file for this request. That is not proof that none was published.");
     expect(textOf(r)).not.toMatch(/\| Event date/);
     expect(r.structuredContent).toMatchObject({ status: "live", rows: [] });
   });
@@ -275,7 +275,7 @@ describe("get_eu_issuer", () => {
     const t = textOf(r);
     expect(t).toContain("## Skanska AB — Sweden issuer");
     expect(t).toContain("**LEI:** 549300UINV5RINHGMG07");
-    expect(t).toMatch(/### Major holdings\nNo rows for this issuer\./);
+    expect(t).toMatch(/### Major holdings\nNo rows on file for this issuer\./);
     expect(t).toMatch(/### Net short positions\nNot live on meigu\.io for this market yet \(pending\)/);
     expect(r.structuredContent).toMatchObject({
       status: "live", live_datasets: ["pdmr_dealings", "major_holdings"], major_holdings: [], short_positions: null, annual_reports: null,

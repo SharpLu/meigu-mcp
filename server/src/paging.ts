@@ -113,6 +113,20 @@ export function pagingLines(p: Paging): string[] {
 }
 
 /**
+ * The sentence for an answer with no rows. "Nothing here" is a statement about
+ * what was searched, so `why` has to say what that was; a model otherwise
+ * reports "there is none". A page past the end is neither: rows do match.
+ */
+export function noRows(p: Paging | null, why: string): string {
+  if (p && p.page > 1) {
+    return p.total_count
+      ? `Page ${p.page} is past the last row: ${p.total_count.toLocaleString("en-US")} rows match, use a lower page.`
+      : `Page ${p.page} holds no rows. This says nothing about the pages before it.`;
+  }
+  return why;
+}
+
+/**
  * One line naming the plan's time window, when ko-api applied one. Without it a
  * Free caller's 92-day Form 4 feed reads as the insider's whole history.
  */

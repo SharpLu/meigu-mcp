@@ -1,11 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { defineTool } from "../tool-def.js";
-import { koFetch, asEnvelope, NOT_SOLD, type KoConfig } from "../ko-fetch.js";
+import { koFetch, asEnvelope, KoApiError, NOT_SOLD, type KoConfig } from "../ko-fetch.js";
 import { dec, decSub, planLimitOf } from "../paging.js";
 import { resolveSecurity, securityLine } from "../security.js";
 import { STOCK_FINANCIALS_OUTPUT } from "../output-schemas.js";
 import { fmtMoney } from "../format.js";
+
+const NOT_COVERED =
+  "That is missing coverage, not proof that none was filed: funds have no such statements, and foreign companies that report on 20-F or 6-K often are not covered.";
 
 export function registerFinancialTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
@@ -61,7 +64,11 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
           `/api/v1/stocks/${encodeURIComponent(t)}/financials/historical`,
           { period_type },
           { envelope: true },
-        ),
+        ).catch((e: unknown) => {
+          // "No financial data found for X" is about what is on file here, not about what X filed.
+          if (e instanceof KoApiError && e.status === 404) throw new KoApiError(`${e.message}. ${NOT_COVERED}`, e.status, e.code, e.details);
+          throw e;
+        }),
       );
       const result = env.data;
       const walled = Boolean(env.meta.softwall);
@@ -83,7 +90,7 @@ export function registerFinancialTools(server: McpServer, config: KoConfig) {
 
       if (rows.length === 0) {
         return {
-          content: [{ type: "text", text: `No ${period_type} financial data found for ${t}.\n${securityLine(security)}` }],
+          content: [{ type: "text", text: `No ${period_type} statement on file for ${t}. ${NOT_COVERED}\n${securityLine(security)}` }],
           structuredContent: { ticker: t, company: security.company, period_type, periods: [], plan_note: null, plan_limit: planLimitOf(env.meta) },
         };
       }

@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51593",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -171,9 +171,9 @@
               "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean",
               "TEXT <VAL> filings returned*",
               "BLANK",
-              "TEXT *Open window: filed_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
+              "TEXT *Open window: filed_date <DATE> to <DATE>. History outside this window is not open here.*",
               "BLANK",
-              "TEXT No Form <VAL> notices found."
+              "TEXT No Form <VAL> on file matches these filters inside the open window; earlier dates were not searched. That is not proof that nobody planned a sale: small sales (up to <VAL> shares and <MONEY>in three months) need no notice."
             ],
             "tables": []
           }

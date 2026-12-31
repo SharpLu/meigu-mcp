@@ -19,13 +19,43 @@ import { FILINGS_LIST_OUTPUT, FILING_INDEX_OUTPUT, FILING_DOCUMENT_OUTPUT } from
 
 const MAX_EXCERPT = 6000; // chars — keep well under any model context budget
 
+/** The API gives at most this many rows a call, newest first. */
+const LIST_PAGE = 200;
+/** SEC's recent list holds about 1,000 filings: 6 calls, as pages overlap by a day. More for a filer with more in one year. */
+const LIST_PAGES = 8;
+const LIST_BUDGET_MS = 12_000;
+
+/**
+ * The oldest filing on the list the API reads (SEC's recent filings of a CIK, not
+ * its whole history), found by reading the list to its end. `whole` = the end was
+ * reached. null = the list could not be read, or has nothing on it.
+ */
+async function oldestOnList(config: KoConfig, cik: string): Promise<{ date: string; whole: boolean } | null> {
+  const started = Date.now();
+  let oldest: string | null = null;
+  let to: string | undefined;
+  try {
+    for (let i = 0; i < LIST_PAGES && Date.now() - started < LIST_BUDGET_MS; i++) {
+      const page = await koFetch<FilingListItem[]>(config, `/api/v1/filings/${encodeURIComponent(cik)}`, { to, limit: LIST_PAGE });
+      const dates = (Array.isArray(page) ? page : []).map((f) => f.filingDate).filter(Boolean).sort();
+      if (dates.length > 0) oldest = dates[0];
+      if (dates.length < LIST_PAGE) return oldest ? { date: oldest, whole: true } : null;
+      // A page that is all one day would come back again: step to the day before.
+      to = oldest === to ? new Date(Date.parse(`${oldest}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : oldest!;
+    }
+  } catch {
+    // The main answer stands; it only cannot say how far back the list goes.
+  }
+  return oldest ? { date: oldest, whole: false } : null;
+}
+
 export function registerFilingTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   // sec_list_filings
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "sec_list_filings",
-    "List an entity's SEC filings from EDGAR (most recent first), each with its accession number. Provide the company's CIK (use search or get_stock_profile to find it). Returns accession numbers to pass to sec_get_filing_index / sec_get_filing_document.",
+    "List an entity's SEC filings from EDGAR (most recent first), each with its accession number. Reads SEC's list of the filer's recent filings (about the latest 1,000), not its whole history: an older filing is not on it, and the answer says how far back the list goes when that matters. Provide the company's CIK (use search or get_stock_profile to find it). Returns accession numbers to pass to sec_get_filing_index / sec_get_filing_document.",
     {
       cik: z.string().max(200).describe("Company CIK number (e.g. '320193' for Apple)"),
       form_type: z.string().max(200).optional().describe("Exact SEC form filter, e.g. '10-K', '13F-HR', '8-K'"),
@@ -37,6 +67,14 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
       const filings = await koFetch<FilingListItem[]>(config, `/api/v1/filings/${encodeURIComponent(cik)}`, {
         form: form_type, from, to, limit,
       });
+      // How far back the list goes matters when nothing came back, and when the caller
+      // asked for a start date and the rows ran out before the limit did.
+      const none = filings.length === 0;
+      const oldest = none || (from && filings.length < limit) ? await oldestOnList(config, cik) : null;
+      const beyond = oldest !== null && Boolean(from ? from < oldest.date : to && to < oldest.date);
+      const reach = oldest === null ? null : oldest.whole
+        ? `the earliest filing on it is dated ${oldest.date}`
+        : `it goes back at least to ${oldest.date} (it was not read to its end)`;
       const lines = [
         `## SEC Filings — CIK ${cik}`,
         `*${filings.length} filings · Source: SEC EDGAR*\n`,
@@ -46,12 +84,21 @@ export function registerFilingTools(server: McpServer, config: KoConfig) {
       for (const f of filings) {
         lines.push(`| ${f.filingDate} | ${f.form} | \`${f.accession}\` | ${f.primaryDocument || "—"} |`);
       }
-      if (filings.length === 0) lines.push("\nNo filings found.");
+      if (none) lines.push("\nNothing on the list matches. That is not proof that no such filing exists.");
+      lines.push(
+        `\n*Searched: only SEC's list of this filer's recent filings (about the latest 1,000)${reach ? `; ${reach}` : ""}.` +
+        `${beyond && oldest?.whole ? " The dates asked for start before that: older filings are not covered here." : ""}` +
+        `${none && !oldest ? " How far back it goes could not be read just now." : ""}` +
+        " Older ones are on https://www.sec.gov/.*",
+      );
       return {
         content: [{ type: "text", text: lines.join("\n") }],
         structuredContent: {
           cik,
           filters: { form_type: str(form_type), from: str(from), to: str(to) },
+          searched: "sec_recent_filings_list" as const,
+          list_oldest_filing_date: oldest?.date ?? null,
+          list_read_to_end: oldest?.whole ?? null,
           rows: (Array.isArray(filings) ? filings : []).map((f) => ({
             filing_date: str(f.filingDate), form: str(f.form), accession: str(f.accession),
             primary_document: str(f.primaryDocument), description: str(f.primaryDocDescription),

@@ -57,7 +57,7 @@ export function registerSearchTool(server: McpServer, config: KoConfig) {
 
       if (!hasResults) {
         return {
-          content: [{ type: "text", text: `No results found for "${query}".` }],
+          content: [{ type: "text", text: `Nothing on meigu.io matches "${query}". Searched: 13F filers, US-listed stocks, insiders and members of Congress. That is not proof that no such company or person exists; try the ticker, the CIK or the name as filed in English.` }],
           structuredContent: structured,
         };
       }

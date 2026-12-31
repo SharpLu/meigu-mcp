@@ -2,9 +2,9 @@
   "tool": "search",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -168,7 +168,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No results found for \"zzzqqqnotarealentityxyz\"."
+              "TEXT Nothing on meigu.io matches \"zzzqqqnotarealentityxyz\". Searched: <VAL> filers, US-listed stocks, insiders and members of Congress. That is not proof that no such company or person exists; try the ticker, the CIK or the name as filed in English."
             ],
             "tables": []
           }

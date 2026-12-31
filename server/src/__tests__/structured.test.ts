@@ -217,7 +217,7 @@ describe("get_stock_financials: a plan limit is not 'No financial data found'", 
     mock.mockResolvedValue({ data: { quarterly: [q], annual: [] }, meta: {} } as never);
     const r = await call("get_stock_financials", { ticker: "AAPL", period_type: "annual" });
     expect(r.isError).toBeFalsy();
-    expect(text(r)).toBe("No annual financial data found for AAPL.\n**Security:** AAPL -- Apple (苹果)");
+    expect(text(r)).toBe("No annual statement on file for AAPL. That is missing coverage, not proof that none was filed: funds have no such statements, and foreign companies that report on 20-F or 6-K often are not covered.\n**Security:** AAPL -- Apple (苹果)");
   });
 });
 

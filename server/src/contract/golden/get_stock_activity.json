@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:55814",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -231,7 +231,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT No institutional activity data found for ZZZQQ. Check the ticker symbol (it may be invalid or have no <VAL> coverage).",
+              "TEXT No <VAL> activity on file for ZZZQQ. That is missing coverage, not zero buying or selling: a newly listed stock has no <VAL> quarter yet.",
               "TEXT **Security:** ZZZQQ -- company name not on file at meigu.io; check that this symbol is the security you mean"
             ],
             "tables": []

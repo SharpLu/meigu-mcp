@@ -3,7 +3,7 @@ import { z } from "zod";
 import { defineTool } from "../tool-def.js";
 import { koFetch, asEnvelope, KoApiError, type KoConfig, type KoEnvelope, type KoMeta } from "../ko-fetch.js";
 import { fmtMoney, fmtShares, fmtPct, fmtPct2, truncate, num } from "../format.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
+import { pagingOf, pagingLines, noRows, windowLine, planLimitOf, dec, int, str, fmtIntExact } from "../paging.js";
 import { resolveSecurity, securityLine } from "../security.js";
 import { oldStockQuarterLine } from "../resolve.js";
 import { STOCK_HOLDERS_OUTPUT, STOCK_ACTIVITY_OUTPUT, STOCK_PROFILE_OUTPUT, STOCK_PRICE_OUTPUT } from "../output-schemas.js";
@@ -193,7 +193,10 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           content: [
             {
               type: "text",
-              text: `No institutional holders found for ${t}. Check the ticker symbol.\n${securityLine(security)}`,
+              text: noRows(
+                pagingOf({ ...env.meta, total_count: totalCount ?? undefined }, { page, limit, returned: 0 }),
+                `No 13F filer on file holds ${t}${quarterDate ? ` at ${quarterDate}` : ""}. That is not proof that no institution does: a 13F comes weeks after the quarter ends and only from larger managers, and a stock listed since then has none yet.`,
+              ) + `\n${securityLine(security)}`,
             },
           ],
           structuredContent: {
@@ -361,7 +364,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
           content: [
             {
               type: "text",
-              text: `No institutional activity data found for ${t}. Check the ticker symbol (it may be invalid or have no 13F coverage).\n${securityLine(security)}`,
+              text: `No 13F activity on file for ${t}. That is missing coverage, not zero buying or selling: a newly listed stock has no 13F quarter yet.\n${securityLine(security)}`,
             },
           ],
           structuredContent: {
@@ -534,7 +537,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
 
       if (prices.length === 0) {
         return {
-          content: [{ type: "text", text: `No price data found for ${t}.\n${securityLine(security)}` }],
+          content: [{ type: "text", text: `No daily price on file for ${t} in the last ${days} days. That is missing data; it does not say the stock is not traded.\n${securityLine(security)}` }],
           structuredContent: {
             ticker: t, company: security.company, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
             total_return_pct: null, period_high_close: null, period_low_close: null, rows: [], plan_limit: planLimitOf(env.meta),
