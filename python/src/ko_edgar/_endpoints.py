@@ -270,7 +270,7 @@ def reg_sho(
     }
 
 
-# -- Macro (Pro plan and above) -----------------------------------------------------
+# -- Macro (not open at present) -----------------------------------------------------
 
 
 def treasury_yields(days: int | None, from_: str | None, to: str | None) -> Endpoint:

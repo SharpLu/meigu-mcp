@@ -64,7 +64,7 @@ export function registerForm144Tools(server: McpServer, config: KoConfig) {
         // were withheld (keyless cap) or more exist beyond this one page.
         const p = pagingOf(env.meta, { page: 1, limit, returned: notices.length });
         if (p.truncated_by_plan || (p.continuation && p.has_more !== false)) {
-          lines.push(`\n*More notices exist than this answer shows${p.plan_row_cap !== null ? ` (keyless cap: ${p.plan_row_cap} rows)` : ""}; send an API key to raise the limit.*`);
+          lines.push(`\n*More notices exist than this answer shows${p.plan_row_cap !== null ? ` (cap without an API key: ${p.plan_row_cap} rows)` : ""}.*`);
         }
       } else {
         lines.push("\nNo Form 144 notices found.");

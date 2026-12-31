@@ -44,7 +44,7 @@ describe('government contracts SDK-validated tool contract', () => {
     for (const key of ['totals', 'monthly', 'agencies', 'link_tiers']) expect(r.structuredContent).not.toHaveProperty(key);
     expect(JSON.stringify(r.content)).toContain('Attributed actions on award');
     expect(JSON.stringify(r.content)).not.toContain('Gross obligations (USD)');
-    expect(JSON.stringify(r.content)).toContain('Attributed to BA since FY2015: requires Pro USD net; requires Pro actions');
+    expect(JSON.stringify(r.content)).toContain('The totals attributed to BA since FY2015 are not open here.');
     expect(JSON.stringify(r.content)).not.toMatch(/award-wide|all recipients/i);
     expect(r.structuredContent).toHaveProperty('award.award_description', 'Aircraft procurement');
     for (const key of ['description', 'coverage_actions', 'coverage_net_obligated', 'coverage_label']) expect(r.structuredContent).not.toHaveProperty(`award.${key}`);
@@ -62,7 +62,7 @@ describe('government contracts SDK-validated tool contract', () => {
     expect(r.isError).toBeFalsy();
     expect(r.structuredContent).toMatchObject({ actions: [], award: { attributed_actions: 42, attributed_net_obligated: amount, attributed_scope: 'issuer_attributed_since_fy2015', requires_plan: null } });
     expect(JSON.stringify(r.content)).toContain(`Attributed to BRK-B since FY2015: ${amount} USD net; 42 actions`);
-    expect(JSON.stringify(r.content)).not.toMatch(/award-wide|all recipients|requires Pro/);
+    expect(JSON.stringify(r.content)).not.toMatch(/award-wide|all recipients|requires Pro|not open here/);
   });
   it('supports nested lists and nullable company display identity', async () => {
     const body = companies(); const row = { ...body.data[0], ticker: null, company_name: null };
@@ -102,7 +102,7 @@ describe('government contracts SDK-validated tool contract', () => {
   });
   it('defensively rejects an unexpected legacy plan-emptied 200 response', async () => {
     mock.mockResolvedValue({ ...feed(true), meta: { ...meta, softwall: { truncated: true } } });
-    const r = await call('search_gov_contracts', {}); expect(r.isError).toBe(true); expect(JSON.stringify(r.content)).toContain('plan');
+    const r = await call('search_gov_contracts', {}); expect(r.isError).toBe(true); expect(JSON.stringify(r.content)).toContain('withheld by an access limit, not missing');
   });
   it('keeps plan denials as errors, never no-data responses', async () => {
     mock.mockRejectedValue(new KoApiError('PLAN_REQUIRED: history requires Pro', 403, 'PLAN_REQUIRED', null));
@@ -122,7 +122,7 @@ describe('government contracts SDK-validated tool contract', () => {
     expect(r.isError).toBeFalsy();
     expect(JSON.stringify(r.content)).not.toContain('Earlier data exists');
     expect(JSON.stringify(r.content)).toContain('(BRK-B)');
-    expect(JSON.stringify(r.content)).toContain('History outside this Free window requires Pro');
+    expect(JSON.stringify(r.content)).toContain('History outside this window is not open here');
   });
   it('does not place out-of-window actions behind Pro for a bounded Free query', async () => {
     const body = summary(true);

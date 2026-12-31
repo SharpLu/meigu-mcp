@@ -1,10 +1,9 @@
 """A one-screen macro dashboard: yield curve, Fed rates, stress index.
 
-Requires a Pro plan or higher — macro endpoints are
-not in the free tier. With a free/demo key this prints a friendly notice
-instead of crashing.
+The macro endpoints are not open at present: until they are, this prints a
+notice instead of crashing.
 
-    KO_API_KEY=ko_live_... python cookbook/10_macro_dashboard.py
+    python cookbook/10_macro_dashboard.py
 """
 
 from ko_edgar import KoClient, PlanRequiredError
@@ -16,8 +15,8 @@ def main() -> None:
     try:
         yields = ko.macro.treasury_yields(days=5)
     except PlanRequiredError:
-        print("Macro endpoints require a Pro plan.")
-        print("Everything else in this cookbook runs on the free tier.")
+        print("The macro endpoints are not open at present.")
+        print("The other examples in this cookbook need no key.")
         return
 
     print("=== Treasury yield curve (latest) ===\n")

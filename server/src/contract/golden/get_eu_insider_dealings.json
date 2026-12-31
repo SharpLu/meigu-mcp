@@ -2,9 +2,9 @@
   "tool": "get_eu_insider_dealings",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:61340",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -113,12 +113,12 @@
               "H2 Sweden — Insider dealings (PDMR)",
               "TEXT *Grain: one row per transaction line of a manager's (PDMR, MAR art. <VAL> notice, newest disclosure first.*",
               "TEXT *Latest source date in meigu.io: <DATE>.*",
-              "TEXT *Free-plan window: source_date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*",
+              "TEXT *Open window: source_date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*",
               "BLANK",
               "THEAD Published | Issuer | Person | Role | Nature | Instrument | Quantity | Price | Trade date | Source",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*",
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
               "BLANK",
               "TEXT *Each row credits its source register verbatim (Source column; `source.attribution`). Quote the credit with the data.*"
             ],

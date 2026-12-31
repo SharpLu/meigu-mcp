@@ -71,6 +71,9 @@ describe("institutions", () => {
       const r = await call(tool, { institution: "Fiera" });
       expect(r.isError).toBe(false);
       expect(r.text).toMatch(/^NOT ANSWERED/);
+      // one registered name: confirm it; "ask which" would be a question with one answer
+      expect(r.text).toContain("Confirm with the user that this is the one meant, then call again with its CIK.");
+      expect(r.text).not.toMatch(/ask which is meant|share the name|The filers below/);
       expect(r.sc).toMatchObject({ status: "choose", filer: null, [rows]: null, candidates: [{ cik: "1505817", name: "Fiera Capital Corp", latest_quarter: "2026-09-30", portfolio_value: "40000000000" }] });
       expect(paths()).toEqual(["/api/v1/institutions", "/api/v1/search"]);
     }
@@ -108,6 +111,7 @@ describe("members of Congress", () => {
     const r = await call("get_congress_member", { member: "scott" });
     expect(r.text).toMatch(/^NOT ANSWERED/);
     expect(r.text).not.toContain("No machine-readable trades");
+    expect(r.text).toContain("Do not pick one for the user: ask which is meant");
     expect(r.sc).toMatchObject({ rows: null, candidates: [{ name: "Rick Scott", trades: 12 }, { name: "Scott H. Peters", trades: 30 }] });
   });
 
@@ -115,6 +119,8 @@ describe("members of Congress", () => {
     upstream(() => ({ data: [TRADE("Sam T. Liccardo")], meta: { resolved_member: "Sam T. Liccardo" } }));
     const r = await call("get_congress_member", { member: "Li" });
     expect(r.sc).toMatchObject({ rows: null, answered_member: null, candidates: [{ name: "Sam T. Liccardo" }] });
+    expect(r.text).toContain("confirm with the user that this is the one meant, then call again with that name");
+    expect(r.text).not.toContain("ask which is meant");
   });
 
   it("a Chinese name nobody has is not sent upstream", async () => {
@@ -338,7 +344,15 @@ describe("insiders", () => {
     const r = await call("list_insider_traders", { search: "Tim Cook" });
     expect(r.sc).toMatchObject({ rows: [], candidates: [{ name: "COOK TIMOTHY D", person_cik: "1214156", tickers: ["AAPL"] }] });
     expect(r.sc.candidates).toHaveLength(1);
+    expect(r.text).toContain("confirm with the user that this is the person meant");
     expect(r.text).toContain("not a statement that the person made none");
+  });
+
+  it("the rows say who is a director or a 10% owner, whatever the title; unknown stays null", async () => {
+    upstream(() => ({ data: [{ ...DAY("HUANG JEN HSUN", "1"), officer_title: "President and CEO", is_director: 1, is_ten_percent_owner: 0 }, DAY("COOK TIMOTHY D", "2")], meta: {} }));
+    const r = await call("list_insider_traders", {});
+    expect(r.sc.rows[0]).toMatchObject({ officer_title: "President and CEO", is_director: true, is_ten_percent_owner: false });
+    expect(r.sc.rows[1]).toMatchObject({ is_director: null, is_ten_percent_owner: null });
   });
 
   it("names that only contain the letters are pointed out", async () => {

@@ -2,9 +2,9 @@
   "tool": "get_gov_contracts",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-22",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:49873",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -104,7 +104,7 @@
           {
             "lines": [
               "H2 Government contracts — THE BOEING COMPANY (BA)",
-              "TEXT *Free-plan window: action_date <DATE> to <DATE>. History outside this Free window requires Pro.*",
+              "TEXT *Open window: action_date <DATE> to <DATE>. History outside this window is not open here.*",
               "TEXT Window: <DATE> to <DATE> (action date).",
               "TEXT Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about <VAL> days late.",
               "TEXT Automatic exact matches cover companies listed today, plus reviewed links with recorded evidence. Current parents are not historical ownership.",
@@ -153,14 +153,14 @@
                   "Actions",
                   "Gross share"
                 ],
-                "dataRows": 6
+                "dataRows": 3
               },
               {
                 "columns": [
                   "Link tier",
                   "Actions"
                 ],
-                "dataRows": 2
+                "dataRows": 1
               }
             ]
           }
@@ -244,7 +244,7 @@
           {
             "lines": [
               "H2 Government contracts — THE BOEING COMPANY (BA)",
-              "TEXT *Free-plan window: action_date <DATE> to <DATE>. History outside this Free window requires Pro.*",
+              "TEXT *Open window: action_date <DATE> to <DATE>. History outside this window is not open here.*",
               "TEXT Window: <DATE> to <DATE> (action date).",
               "TEXT Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about <VAL> days late.",
               "TEXT Automatic exact matches cover companies listed today, plus reviewed links with recorded evidence. Current parents are not historical ownership.",
@@ -335,7 +335,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Access forbidden (check your plan): Earlier periods require Pro. [PLAN_REQUIRED (history); parameter `period`; Free window starts action_date <DATE>] This is a limit of the caller's API plan, not missing data. Retry inside the Free window (omit `period` to get the plan default), or send an API key with Pro access."
+              "TEXT meigu.io API error (403): Not open [PLAN_REQUIRED (history); parameter `period`; open data starts action_date <DATE>] This is an access limit, not missing data: earlier periods are not open here. Retry inside the open window (omit `period` to get it). meigu.io is free and sells no plan that adds it; an account does not add it either."
             ],
             "tables": []
           }

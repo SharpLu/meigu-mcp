@@ -2,9 +2,9 @@
   "tool": "get_stock_price",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -84,7 +84,7 @@
               "THEAD Date | Open | High | Low | Close | Volume",
               "TBODY",
               "BLANK",
-              "TEXT *Free-plan window: date <DATE> to <DATE>. Earlier data exists and requires Pro -- it is not absent.*"
+              "TEXT *Open window: date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*"
             ],
             "tables": [
               {

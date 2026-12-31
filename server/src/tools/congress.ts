@@ -16,7 +16,10 @@ function chooseMember(typed: string, candidates: Candidate[], siteListRead: bool
     return `NOT ANSWERED: no member of Congress on file is called "${typed}".${unread} No trades are returned; this is not a statement that the person made none. Try the surname in English.`;
   }
   return [
-    `NOT ANSWERED: "${typed}" is not exactly one member of Congress, so no trades are returned.${unread} Do not pick one for the user: ask which is meant, then call again with that name.`,
+    `NOT ANSWERED: "${typed}" is not exactly one member of Congress, so no trades are returned.${unread} ` +
+      (candidates.length === 1
+        ? "The member found is below: confirm with the user that this is the one meant, then call again with that name."
+        : "Do not pick one for the user: ask which is meant, then call again with that name."),
     "",
     "| Member | Trades on file |",
     "|--------|----------------|",

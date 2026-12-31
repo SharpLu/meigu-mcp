@@ -481,7 +481,7 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
         if (rows.length) {
           lines.push(...table(dataset, rows));
         } else {
-          lines.push(`No ${meta.label.toLowerCase()} rows${m.softwall ? " inside the Free-plan window" : ""} for this request.`);
+          lines.push(`No ${meta.label.toLowerCase()} rows${m.softwall ? " inside the open window" : ""} for this request.`);
         }
         const paging = pagingOf(m, { page, limit, returned: rows.length });
         lines.push(...pagingLines(paging));
@@ -566,8 +566,7 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
       const sw = env.meta.softwall;
       if (sw?.truncated) {
         lines.push(
-          `*Keyless access caps each list at ${sw.row_cap ?? "a fixed number of"} rows; more rows may exist. ` +
-          "Send an API key (Authorization: Bearer <your key>) for the full list.*",
+          `*Without an API key each list is capped at ${sw.row_cap ?? "a fixed number of"} rows; more rows may exist.*`,
         );
       }
 
@@ -584,7 +583,7 @@ export function registerEuTools(server: McpServer, config: KoConfig) {
           continue;
         }
         if (!rows.length) {
-          lines.push(`No rows for this issuer${env.meta.softwall ? " inside the Free-plan window" : ""}.`);
+          lines.push(`No rows for this issuer${env.meta.softwall ? " inside the open window" : ""}.`);
           continue;
         }
         lines.push(...table(ds, rows));

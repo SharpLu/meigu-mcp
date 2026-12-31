@@ -38,7 +38,7 @@ async function main(): Promise<void> {
   }
 
   const config = loadConfig();
-  log(`v${VERSION} connecting to ${config.url} (${config.apiKey ? "API key auth" : "demo mode, set KO_API_KEY for full access"})`);
+  log(`v${VERSION} connecting to ${config.url} (${config.apiKey ? "API key auth" : "no API key"})`);
 
   const proxy = await createProxy(config);
 

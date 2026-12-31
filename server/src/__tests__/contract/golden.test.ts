@@ -263,7 +263,7 @@ describe("plan-gated tools are labelled, so nobody mistakes a 403 for coverage",
       const normal = f.cases.find((c) => c.name === "normal")!;
       expect(normal.contract.isError, `${tool}.normal should be the 403 gate`).toBe(true);
       const text = normal.contract.blocks[0].lines.join(" ");
-      expect(text, `${tool}.normal pins something other than the plan gate`).toContain("meigu.io API error (403)");
+      expect(text, `${tool}.normal pins something other than the plan gate`).toMatch(/meigu\.io API error \(403\)|^TEXT Access limit \(PLAN_REQUIRED\)/);
       expect(normal.why).toContain("PLAN GATE");
     }
   });

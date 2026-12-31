@@ -2,7 +2,7 @@
 
 >>> from ko_edgar import KoClient
 >>> ko = KoClient()                       # demo mode, no key needed
->>> ko = KoClient(api_key="ko_live_...")  # your plan and quota
+>>> ko = KoClient(api_key="ko_live_...")  # your own quota
 >>> for holding in ko.institutions.holdings("1067983"):
 ...     print(holding["ticker"], holding["value"])
 """
@@ -58,7 +58,7 @@ class KoClient:
     Args:
         api_key: ``ko_live_...`` key. Defaults to the ``KO_API_KEY``
             environment variable. Without a key the client runs in keyless
-            demo mode (rate-limited; free keys at https://ko.io/console).
+            demo mode (rate-limited).
         base_url: API origin, defaults to ``https://api.ko.io``
             (override with ``KO_API_URL``).
         timeout: per-request timeout in seconds (default 30).

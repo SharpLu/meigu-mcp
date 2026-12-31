@@ -2,9 +2,9 @@
   "tool": "get_stock_financials",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -93,7 +93,7 @@
               "BLANK",
               "TEXT *Capex, buybacks and dividends are normally a positive cash payment (USD); negative values are passed through as filed or derived. Free cash flow = operating cash flow - capex, N/A when either is unreported or capex is negative. Investing and financing cash flow are signed (negative = net cash used). Cash & equivalents excludes short-term investments; long-term debt (in D/E) is us-gaap LongTermDebt, which includes the current portion.*",
               "BLANK",
-              "TEXT *Free plan / keyless access: only the latest quarterly statement is returned; earlier quarters and all annual statements require Pro (they exist -- they are withheld, not missing).*"
+              "TEXT *Open data: only the latest quarterly statement. Earlier quarters and all annual statements are not open here (they exist -- they are withheld, not missing).*"
             ],
             "tables": [
               {
@@ -142,7 +142,7 @@
         "ticker": "AAPL",
         "period_type": "annual"
       },
-      "why": "EVAL_CODEX_TECH #4: keyless annual is emptied by the soft wall (annual: []). It used to render \"No financial data found for AAPL.\" in a success envelope; it is now an isError naming Pro.",
+      "why": "EVAL_CODEX_TECH #4: keyless annual is emptied by the soft wall (annual: []). It used to render \"No financial data found for AAPL.\" in a success envelope; it is now an isError saying it is not open.",
       "contract": {
         "envelope": {
           "id": "number",
@@ -164,7 +164,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT API plan limit (PLAN_REQUIRED): annual financial statements for AAPL require Pro. The Free plan and keyless access return only the latest quarterly statement, so the annual series was withheld -- this is a limit of the caller's plan, not an absence of data. Use period_type='quarterly' for the latest quarter, or an API key with Pro access."
+              "TEXT Access limit (PLAN_REQUIRED): annual financial statements for AAPL are not open here; only the latest quarterly statement is. The annual series was withheld -- this is an access limit, not an absence of data. meigu.io is free and sells no plan that adds it; an account does not add it either. Use period_type='quarterly' for the latest quarter."
             ],
             "tables": []
           }

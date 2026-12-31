@@ -1,6 +1,6 @@
 /**
  * Metadata attached to every successful ko.io API response.
- * Pagination lives here; when a plan row-cap truncates a result the API sets
+ * Pagination lives here; when a row cap truncates a result the API sets
  * `truncated`, `showing`, `total_available` and `upgrade_hint`.
  */
 export interface Meta {
@@ -25,7 +25,7 @@ export interface Meta {
  *   (c) `data` is an object with exactly one array-valued property -> that
  *       array (e.g. `data.holders`, `data.trend`, `data.insiders`, `data.quarters`);
  *   (d) otherwise -> `[data]` (single-element array wrapping the payload).
- * - `truncated` — true when the plan row-cap truncated the result.
+ * - `truncated` — true when a row cap truncated the result.
  */
 export interface ApiResult<T = unknown> {
   data: T;

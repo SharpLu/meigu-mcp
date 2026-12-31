@@ -10,7 +10,8 @@ Base REST URL: https://api.meigu.io (paths start with /api/v1/)
 MCP endpoint (Streamable HTTP, stateless): https://mcp.meigu.io/mcp
 Auth (REST): Authorization: Bearer ko_live_...  |  keyless demo: append ?demo=true
 Auth (MCP): Authorization: Bearer ko_live_... header; keyless = demo mode. Never put a key in the URL
-No account needed (demo mode). Existing ko_live_... API keys keep working
+No account needed (demo mode). Existing ko_live_... API keys keep working; meigu.io has no page that creates one yet
+Access: meigu.io is free and sells no plan. Open now: the latest 13F quarter; the trailing 92 days of insider, Congress, Form 144, contract and fails-to-deliver data; 365 days of prices; the latest quarterly statement. Without a key: 1,000 requests an hour per network address, 25 rows on most lists, first page only. With an existing key: 200 requests a day, up to 500 rows, further pages, the same periods. Anything else returns PLAN_REQUIRED or SIGNIN_REQUIRED: withheld, not missing
 Response envelope (most endpoints): {"data": ..., "meta": {total_count, page, per_page, truncated?, upgrade_hint?}}; a few nest pagination inside data (e.g. stock-holders)
 Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "message": "..."}}
 
@@ -31,7 +32,7 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - list_institutions(search, page, limit): 13F filers ranked by portfolio value
 - get_stock_profile(ticker): company info + ownership summary
 - get_stock_holders(ticker, page, limit): institutional holders of a ticker
-- get_stock_activity(ticker, quarters): institutional accumulation/distribution trend (omit quarters for the plan default; Free = latest quarter)
+- get_stock_activity(ticker, quarters): institutional accumulation/distribution trend (omit quarters: only the latest quarter is open)
 - get_stock_price(ticker, period, series, limit): daily OHLCV
 - get_stock_financials(ticker, period_type, limit): XBRL-derived 10-K/10-Q statements -- revenue, net income, EPS, margins, operating cash flow, cash_and_equivalents (excludes short-term investments), total_assets, total_liabilities, capex, free_cash_flow (= operating_cashflow - capex only when both are non-null and capex >= 0, else null), stock_repurchase (buybacks), dividends_paid, investing_cashflow, financing_cashflow, long_term_debt (us-gaap LongTermDebt, includes the current portion). capex / stock_repurchase / dividends_paid are normally a positive cash payment (USD); negative values are passed through as filed or derived; a negative capex makes free_cash_flow null. Free/keyless = latest quarter; earlier quarters and annual = Pro. Example "MSFT buybacks last 4 quarters": get_stock_financials(ticker="MSFT", period_type="quarterly", limit=4)
 - get_insider_trades(ticker, executive_cik, period, page, limit): Form 4 -- per insider per day (code P/S, open market or private, vs all dispositions) or, with executive_cik, per transaction line with SEC code
@@ -44,12 +45,12 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - get_crypto_holder(institution): one institution's crypto exposure
 - sec_list_filings(cik, form_type, from, to, limit): EDGAR filings list
 - sec_get_filing_index(cik, accession_no): files inside a filing
-- sec_get_filing_document(cik, accession_no, file, include_excerpt): document + signed link [Pro; plan-limit error on Free]
+- sec_get_filing_document(cik, accession_no, file, include_excerpt): document + signed link [not open at present: returns an access-limit error]
 - get_ftd_data(ticker, days, page, limit): SEC fails-to-deliver balances (outstanding per settlement date; never sum across dates; not evidence of naked shorting)
-- get_treasury_yields(days) [Pro]
-- get_fed_rates(days) [Pro]
-- get_economic_indicators(category, days) [Pro]
-- get_financial_stress(days) [Pro]
+- get_treasury_yields(days) [not open at present]
+- get_fed_rates(days) [not open at present]
+- get_economic_indicators(category, days) [not open at present]
+- get_financial_stress(days) [not open at present]
 - get_eu_markets(): status per European market (se, nl, dk, uk) and dataset -- live / pending (not activated yet) / not offered
 - get_eu_insider_dealings(country, issuer, page, limit): PDMR (MAR art. 19) transaction lines, newest first, per-row source credit; transaction.price_kind: exercise = an exercise/strike/option price (UK), not a market price; reported = as stated; null = unknown
 - get_eu_major_holdings(country, issuer, page, limit): voting-rights notifications (votes % incl. instruments, shares %)
@@ -59,8 +60,8 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
   EU status: a pending / not-offered dataset or uncovered market is a normal answer naming the state, with rows null (not empty, not an outage). UK rows credit the filer and the National Storage Mechanism and carry no record links.
 
 Output contract: every tool is annotated readOnlyHint/openWorldHint, declares an outputSchema and
-returns structuredContent (exact integers / decimal strings) on every successful answer, empty ones included. A plan limit is
-an isError result that names the plan, never an empty "no data" answer.
+returns structuredContent (exact integers / decimal strings) on every successful answer, empty ones included. An access limit is
+an isError result that says so, never an empty "no data" answer.
 
 ## Key REST endpoints
 
@@ -79,8 +80,8 @@ an isError result that names the plan, never an empty "no data" answer.
 - /api/v1/crypto/exposure-summary · /institutional-holders?product= · /holder/{cik}
 - /api/v1/form144-notices?ticker=&cik=&filer_cik=
 - /api/v1/sec/ftd?ticker=&days= · /api/v1/reg-sho-threshold?symbol=
-- /api/v1/treasury/yields [Pro] · /api/v1/fed/rates [Pro]
-- /api/v1/economic/indicators [Pro] · /api/v1/stress/ofr [Pro]
+- /api/v1/treasury/yields [not open at present] · /api/v1/fed/rates [not open at present]
+- /api/v1/economic/indicators [not open at present] · /api/v1/stress/ofr [not open at present]
 - /api/v1/filings/{cik}?form=&from=&to= · /{accession} · /{accession}/share
 - /api/v1/search?q=
 - /api/v1/eu/markets · /api/v1/eu/{country}/insider-dealings|major-holdings|short-positions|annual-reports?issuer=&page=&per_page= · /api/v1/eu/{country}/issuers/{issuer}
@@ -104,6 +105,6 @@ an isError result that names the plan, never an empty "no data" answer.
 - GET /api/v1/gov-contracts
 - GET /api/v1/gov-contracts/companies
 - GET /api/v1/gov-contracts/coverage
-Exact two-decimal amount strings. Free: trailing 92 days. History: Pro.
+Exact two-decimal amount strings. The trailing 92 days are open; earlier history is not at present.
 Choose one window: period, fiscal_year, or from/to. page and limit are MCP inputs; REST uses per_page.
 Links cover companies listed today plus reviewed links. No link does not mean no contracts.

@@ -265,11 +265,15 @@ export function notResolvedText(input: string, r: Exclude<Resolution, { kind: "m
   if (r.kind === "none") {
     return `NOT ANSWERED: no institution found matching "${input}".${unread} No holdings are returned. Use list_institutions or search to find the CIK.`;
   }
+  const one = r.candidates.length === 1;
   return [
     `NOT ANSWERED: "${input}" is not exactly the name of one 13F filer, so no holdings are returned.${unread}`,
     (r.onFile
-      ? "The filers below have this name on record as a founder or officer, which does not say that the person runs them today or is alive. "
-      : "The names below are only similar, or share the name. ") + "Do not pick one for the user: ask which is meant, then call again with its CIK.",
+      ? (one ? "The filer below has" : "The filers below have") + " this name on record as a founder or officer, which does not say that the person runs them today or is alive. "
+      : (one ? "The registered name found is the one below. " : "The names below are only similar, or share the name. ")) +
+      (one
+        ? "Confirm with the user that this is the one meant, then call again with its CIK."
+        : "Do not pick one for the user: ask which is meant, then call again with its CIK."),
     "",
     "| Name | Investor on meigu.io | CIK | Latest 13F quarter | Portfolio value |",
     "|------|----------------------|-----|--------------------|-----------------|",

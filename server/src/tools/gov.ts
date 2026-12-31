@@ -40,7 +40,7 @@ function notes(m: KoMeta): string[] {
   // An existence probe outside a requested window does not prove earlier or paid history.
   const freeWindow = windowLine(m, false);
   return [freeWindow, `Window: ${m.window_start} to ${m.window_end} (action date).`,
-    m.window_clamped ? 'The requested window was clamped to the Free window.' : null,
+    m.window_clamped ? 'The requested window was clamped to the open window.' : null,
     'Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about 90 days late.',
     'Automatic exact matches cover companies listed today, plus reviewed links with recorded evidence. Current parents are not historical ownership.',
   ].filter((x): x is string => Boolean(x));
@@ -55,11 +55,11 @@ function actionTable(rows: z.infer<typeof GovAction>[]) {
 }
 // Defensive against a legacy/upstream regression. Current gov policy rejects history with 403.
 function planEmptied(m: KoMeta, empty: boolean) {
-  return empty && m.softwall?.truncated === true ? fail('The caller’s API plan withheld these results. History needs an API key with Pro access.') : null;
+  return empty && m.softwall?.truncated === true ? fail('These results are withheld by an access limit, not missing: earlier history is not open here.') : null;
 }
 export function registerGovTools(server: McpServer, config: KoConfig) {
   defineTool(server, 'get_gov_contracts',
-    'U.S. federal prime-contract obligations (USAspending, FY2015+) attributed to one issuer, across all share classes. Gross, signed deobligations, net, monthly series and agencies. include=actions adds actions; award_id returns only attributed actions on that award plus award context. Exact decimal strings. Recent months are provisional; Defense reports about 90 days late. Automatic exact matches cover companies listed today, plus reviewed links. No link does not mean no contracts. Free: trailing 92 days; history: Pro.',
+    'U.S. federal prime-contract obligations (USAspending, FY2015+) attributed to one issuer, across all share classes. Gross, signed deobligations, net, monthly series and agencies. include=actions adds actions; award_id returns only attributed actions on that award plus award context. Exact decimal strings. Recent months are provisional; Defense reports about 90 days late. Automatic exact matches cover companies listed today, plus reviewed links. No link does not mean no contracts. Open data: the trailing 92 days; earlier dates return an access-limit error.',
     getInputs, async (a) => {
       const invalid = windowError(a);
       if (invalid) return fail(invalid);
@@ -101,14 +101,16 @@ export function registerGovTools(server: McpServer, config: KoConfig) {
       }
       // Defensive only: the API returns issuer-scoped fact metadata for every attributed award.
       if (a.award_id && award === null) lines.push('Award metadata is temporarily unavailable. Attributed actions are shown below.');
-      if (award) lines.push(`Attributed to ${cell(identity.ticker)} since FY2015: ${award.attributed_net_obligated ?? 'requires Pro'} USD net; ${award.attributed_actions ?? 'requires Pro'} actions.`, award.source_url);
+      if (award) lines.push(award.attributed_net_obligated === null && award.attributed_actions === null
+        ? `The totals attributed to ${cell(identity.ticker)} since FY2015 are not open here.`
+        : `Attributed to ${cell(identity.ticker)} since FY2015: ${award.attributed_net_obligated ?? 'not open here'} USD net; ${award.attributed_actions ?? 'not open here'} actions.`, award.source_url);
       if (actions) lines.push(...actionTable(actions));
       if (paging) lines.push(...pagingLines(paging));
       return { content: [{ type: 'text', text: lines.join('\n') }], structuredContent: output };
     }, { outputSchema: GOV_CONTRACTS_OUTPUT });
 
   defineTool(server, 'search_gov_contracts',
-    'Search U.S. federal prime-contract actions (USAspending, FY2015+) across companies, or rank companies by obligations with view=companies. Companies listed today plus reviewed links. Filter by ticker(s), agency, sub-agency, fiscal year or dates. Actions also support recipient, NAICS, award type and minimum absolute amount. Without tickers the window is at most 366 days. Exact decimal strings; signed obligations, not payments. Provisional recent months; Defense reports about 90 days late. Free: trailing 92 days; history: Pro.',
+    'Search U.S. federal prime-contract actions (USAspending, FY2015+) across companies, or rank companies by obligations with view=companies. Companies listed today plus reviewed links. Filter by ticker(s), agency, sub-agency, fiscal year or dates. Actions also support recipient, NAICS, award type and minimum absolute amount. Without tickers the window is at most 366 days. Exact decimal strings; signed obligations, not payments. Provisional recent months; Defense reports about 90 days late. Open data: the trailing 92 days; earlier dates return an access-limit error.',
     searchInputs, async a => {
       const invalid = windowError(a);
       if (invalid) return fail(invalid);

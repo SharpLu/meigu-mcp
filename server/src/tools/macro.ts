@@ -56,13 +56,16 @@ function pageNote(rows: number, limit: number, page: number): string | null {
   return `\n*Full page of ${limit} rows — more may exist; use page=${page + 1}.*`;
 }
 
+/** The API keeps these four behind an entitlement nobody can get today. */
+const NOT_OPEN = " Not open here at present: the call returns an access-limit error.";
+
 export function registerMacroTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   // Tool: get_treasury_yields
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_treasury_yields",
-    "Get U.S. Treasury yield curve data — daily yields for maturities from 1-month to 30-year. Essential for understanding interest rate environment and yield curve shape.",
+    "Get U.S. Treasury yield curve data — daily yields for maturities from 1-month to 30-year. Essential for understanding interest rate environment and yield curve shape." + NOT_OPEN,
     {
       days: z
         .number()
@@ -114,7 +117,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_fed_rates",
-    "Get daily U.S. policy and money-market interest rates as a markdown table: Effective Fed Funds Rate, SOFR, Prime Rate, and benchmark Treasury yields (3M, 2Y, 10Y, 30Y) per date, newest first. Use for monetary-policy questions like 'Where is the Fed funds rate now?' or 'How has SOFR moved this quarter?', or to compare policy rates against long-end yields for inversion analysis. Covers up to 10 years of daily history. For the full Treasury curve across all maturities, use get_treasury_yields instead.",
+    "Get daily U.S. policy and money-market interest rates as a markdown table: Effective Fed Funds Rate, SOFR, Prime Rate, and benchmark Treasury yields (3M, 2Y, 10Y, 30Y) per date, newest first. Use for monetary-policy questions like 'Where is the Fed funds rate now?' or 'How has SOFR moved this quarter?', or to compare policy rates against long-end yields for inversion analysis. Covers up to 10 years of daily history. For the full Treasury curve across all maturities, use get_treasury_yields instead." + NOT_OPEN,
     {
       days: z
         .number()
@@ -172,7 +175,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_economic_indicators",
-    "Get U.S. economic indicators from BLS — CPI (inflation), PPI (producer prices), Non-farm Payrolls (employment), Unemployment Rate, JOLTS. Filter by category.",
+    "Get U.S. economic indicators from BLS — CPI (inflation), PPI (producer prices), Non-farm Payrolls (employment), Unemployment Rate, JOLTS. Filter by category." + NOT_OPEN,
     {
       category: z
         .preprocess((v) => {
@@ -279,7 +282,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
       "number of new fails that day. Balances carry over between days, so never sum quantities across dates (that " +
       "counts the same unsettled shares repeatedly); compare levels or take the maximum instead. Fails arise from " +
       "many causes (operational and processing delays, long sales, market-maker activity), and FTD data on its own is " +
-      "not evidence of naked short selling. Free/keyless access covers the trailing 92 days. structuredContent " +
+      "not evidence of naked short selling. Open data: the trailing 92 days. structuredContent " +
       "carries the exact share quantities.",
     {
       ticker: z.string().max(200).describe("Stock ticker symbol (e.g. 'GME', 'TSLA')"),
@@ -290,7 +293,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
         .max(1825)
         .optional()
         .default(90)
-        .describe("Days of settlement-date history (default 90; Free/keyless access allows up to 92)"),
+        .describe("Days of settlement-date history (default 90; up to 92 are open)"),
       ...PAGE_SCHEMA,
     },
     async ({ ticker, days, page, limit }) => {
@@ -366,7 +369,7 @@ export function registerMacroTools(server: McpServer, config: KoConfig) {
   // ---------------------------------------------------------------------------
   defineTool(server, 
     "get_financial_stress",
-    "Get the OFR Financial Stress Index — a daily indicator of stress in global financial markets. Values above 0 indicate above-average stress.",
+    "Get the OFR Financial Stress Index — a daily indicator of stress in global financial markets. Values above 0 indicate above-average stress." + NOT_OPEN,
     {
       days: z
         .number()

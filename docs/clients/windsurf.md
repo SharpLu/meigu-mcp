@@ -34,7 +34,7 @@ Refresh the MCP panel; `meigu-data` should list its tools. Ask Cascade:
 
 Ask: "Show Boeing's federal contract obligations and recent actions."
 The client can use `get_gov_contracts` with `ticker: "BA", include: "actions"`.
-For the Army in a fiscal year, add `fiscal_year: 2026, agency: "097", sub_agency: "2100"` (history requires Pro).
+For the Army only, add `agency: "097", sub_agency: "2100"`.
 `search_gov_contracts` supports `view: "actions"` or `view: "companies"`.
-Choose one window form. Free access covers the trailing 92 days.
+Choose one window form. The trailing 92 days are open; earlier history is not at present.
 Amounts are exact decimal strings. Links cover companies listed today plus reviewed links.

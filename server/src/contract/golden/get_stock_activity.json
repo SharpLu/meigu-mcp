@@ -2,9 +2,9 @@
   "tool": "get_stock_activity",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -14,7 +14,7 @@
       "arguments": {
         "ticker": "AAPL"
       },
-      "why": "Summary bullets plus the quarterly-trend table. EVAL_CODEX_TECH #6: the old default quarters=8 is a 403 for a keyless caller; the default now omits `quarters` so ko-api injects the plan maximum, and the answer says the multi-quarter trend is Pro.",
+      "why": "Summary bullets plus the quarterly-trend table. EVAL_CODEX_TECH #6: the old default quarters=8 is a 403 for a keyless caller; the default now omits `quarters` so ko-api injects the plan maximum, and the answer says the multi-quarter trend is not open.",
       "contract": {
         "envelope": {
           "id": "number",
@@ -148,7 +148,7 @@
               "THEAD Quarter | Increased (incl. new) | Decreased (incl. exited) | New | Exited | Net Shares | Net Value",
               "TBODY",
               "BLANK",
-              "TEXT *Free plan / keyless access: latest <VAL> quarter only; the multi-quarter trend requires Pro.*"
+              "TEXT *Open data: the latest <VAL> quarter only; the multi-quarter trend is not open here.*"
             ],
             "tables": [
               {

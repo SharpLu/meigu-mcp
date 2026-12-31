@@ -435,7 +435,7 @@ export class KoClient {
      *
      * @example
      * ```ts
-     * const { rows } = await ko.stocks.activity("NVDA", { quarters: 8 });
+     * const { rows } = await ko.stocks.activity("NVDA", { quarters: 1 });
      * ```
      */
     activity: <T = unknown>(ticker: string, options: StockActivityOptions = {}): Promise<ApiResult<T>> =>
@@ -468,7 +468,7 @@ export class KoClient {
       this.get<T>(`/api/v1/stocks/${tick(ticker)}/financials/historical`),
   };
 
-  /** USAspending prime-contract obligations. Exact decimal strings. Free: 92 days; history: Pro. */
+  /** USAspending prime-contract obligations. Exact decimal strings. The trailing 92 days are open. */
   readonly govContracts = {
     company: (ticker: string, options: GovWindowOptions = {}): Promise<ApiResult<GovSummary>> =>
       this.get(`/api/v1/gov-contracts/${tick(ticker)}`, govParams(options)),
@@ -703,10 +703,10 @@ export class KoClient {
       }),
   };
 
-  /** Macro-economic series. All macro endpoints require Pro plan or higher. */
+  /** Macro-economic series. Not open at present (403). */
   readonly macro = {
     /**
-     * US Treasury yield curve history. Requires Pro plan or higher.
+     * US Treasury yield curve history. Not open at present.
      *
      * @example
      * ```ts
@@ -721,7 +721,7 @@ export class KoClient {
       }),
 
     /**
-     * Federal Reserve policy rates. Requires Pro plan or higher.
+     * Federal Reserve policy rates. Not open at present.
      *
      * @example
      * ```ts
@@ -735,7 +735,7 @@ export class KoClient {
       }),
 
     /**
-     * Economic indicators (BLS, Census, FRED...). Requires Pro plan or higher.
+     * Economic indicators (BLS, Census, FRED...). Not open at present.
      *
      * @example
      * ```ts
@@ -752,7 +752,7 @@ export class KoClient {
       }),
 
     /**
-     * OFR Financial Stress Index. Requires Pro plan or higher.
+     * OFR Financial Stress Index. Not open at present.
      *
      * @example
      * ```ts
@@ -799,7 +799,7 @@ export class KoClient {
 
     /**
      * Signed shareable link for a filing document (24h validity).
-     * Requires a paid plan.
+     * Not open at present.
      *
      * @example
      * ```ts

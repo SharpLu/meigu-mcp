@@ -2,9 +2,9 @@
   "tool": "get_congress_member",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-30",
+  "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:60953",
+    "source": "http://127.0.0.1:51548",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -87,7 +87,7 @@
               "THEAD Date | Ticker | Asset | Type | Amount | Disclosed | Owner",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (keyless page cap: <VAL> rows). More rows exist, but keyless access ends at page <VAL> <VAL> returns SIGNIN_REQUIRED without an API key. Send an API key (Authorization: Bearer <your key>) to page further.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
             ],
             "tables": [
               {
@@ -135,7 +135,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Access forbidden (check your plan) [SIGNIN_REQUIRED (continuation); parameter `page`] This is a limit of keyless (anonymous) access, not missing data: without an API key meigu.io serves only the first page, capped at <VAL> rows. Send an API key (Authorization: Bearer <your key>) to page further."
+              "TEXT meigu.io API error (403): Not open [SIGNIN_REQUIRED (continuation); parameter `page`] This is an access limit, not missing data: without an API key meigu.io serves only the first page of a list, <VAL> rows on most. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet."
             ],
             "tables": []
           }

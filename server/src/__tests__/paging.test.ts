@@ -185,7 +185,7 @@ describe("paging never advertises a page the caller cannot open (EVAL_CODEX_TECH
   it("names the plan window so a 92-day slice is not read as the whole history", async () => {
     mock.mockResolvedValue({ data: [ftdRow(0)], meta: keyless(1, 1) } as unknown as never);
     const res = await tools().get("get_ftd_data")!.handler({ ticker: "GME", days: 90, page: 1, limit: 100 });
-    expect(res.content[0].text as string).toMatch(/Free-plan window: settlement_date 2026-06-26 to 2026-09-26/);
+    expect(res.content[0].text as string).toMatch(/Open window: settlement_date 2026-06-26 to 2026-09-26/);
   });
 
   it("a paid caller with a known total gets a real range and the next page", async () => {

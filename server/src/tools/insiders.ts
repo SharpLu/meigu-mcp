@@ -6,7 +6,7 @@ import { nameWords } from "../site-names.js";
 import { hasWholeWords, isPerson } from "../person-match.js";
 import { koFetch, asEnvelope, type KoConfig } from "../ko-fetch.js";
 import { fmtMoney, fmtShares, num } from "../format.js";
-import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, fmtIntExact, fmtUsdExact } from "../paging.js";
+import { pagingOf, pagingLines, windowLine, planLimitOf, dec, int, str, bool, fmtIntExact, fmtUsdExact } from "../paging.js";
 import { INSIDER_TRADES_OUTPUT, INSIDER_TRADERS_OUTPUT } from "../output-schemas.js";
 
 export function registerInsiderTools(server: McpServer, config: KoConfig) {
@@ -47,7 +47,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
       "(e.g. '4 (F 1, M 2, S 1)'). " +
       "Do not read an aggregate day's total disposed value as a sale decision; use the P/S columns, whose dollar " +
       "totals cover priced lines only (unpriced lines are counted and flagged as partial). " +
-      "Keyless/Free access covers the trailing 92 days; `period` beyond 1Q requires Pro. " +
+      "Open data: the trailing 92 days; a `period` beyond 1Q returns an access-limit error, never 'no data'. " +
       "structuredContent carries the exact share counts and dollar amounts.",
     {
       ticker: z.string().max(200).describe("Stock ticker symbol (e.g. 'AAPL')"),
@@ -63,9 +63,9 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         .optional()
         .default("1Q")
         .describe(
-          "Trade-date window for the per-day view: 1Q = trailing 90 days (default, allowed on every plan); " +
-          "2Q / 1Y / ALL require Pro. Ignored when executive_cik is given (that view returns the full history " +
-          "your plan allows)."
+          "Trade-date window for the per-day view: 1Q = trailing 90 days (default, open); " +
+          "2Q / 1Y / ALL are not open here at present. Ignored when executive_cik is given (that view returns all the history " +
+          "that is open)."
         ),
       page: z.number().int().min(1).optional().default(1).describe("Page number"),
       limit: z.number().int().min(1).max(200).optional().default(50).describe("Rows per page, 1-200"),
@@ -114,7 +114,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
             );
           }
         } else {
-          lines.push(`No Form 4 transaction lines found for insider CIK ${cik} in ${t}${env.meta.softwall ? " inside the Free-plan window" : ""}.`);
+          lines.push(`No Form 4 transaction lines found for insider CIK ${cik} in ${t}${env.meta.softwall ? " inside the open window" : ""}.`);
         }
         lines.push(...pagingLines(paging));
         return {
@@ -184,7 +184,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           );
         }
       } else {
-        lines.push(`No insider trades found for ${t} in period ${period}${env.meta.softwall ? " inside the Free-plan window" : ""}.`);
+        lines.push(`No insider trades found for ${t} in period ${period}${env.meta.softwall ? " inside the open window" : ""}.`);
       }
       lines.push(...pagingLines(paging));
 
@@ -201,6 +201,8 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
             person_cik: r.person_cik ?? null,
             person_name: r.person_name ?? null,
             officer_title: r.officer_title ?? null,
+            is_director: bool(r.is_director),
+            is_ten_percent_owner: bool(r.is_ten_percent_owner),
             form4_lines: int(r.total_transactions),
             ps_buy_lines: int(r.om_buy_tx),
             ps_sell_lines: int(r.om_sell_tx),
@@ -310,7 +312,7 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
         );
         if (candidates.length > 0) {
           lines.push(
-            "Close names in the feed (ask which is meant, then call get_insider_trades with the ticker and executive_cik):",
+            (candidates.length === 1 ? "A close name in the feed (confirm with the user that this is the person meant, then" : "Close names in the feed (ask which is meant, then") + " call get_insider_trades with the ticker and executive_cik):",
             ...candidates.map((c) => `- ${c.name} (CIK ${c.person_cik ?? "not stated"}) -- ${c.tickers.join(", ")}`),
           );
         }
@@ -339,7 +341,8 @@ export function registerInsiderTools(server: McpServer, config: KoConfig) {
           grain: "insider_trade_date" as const,
           rows: traders.map((t) => ({
             ticker: str(t.ticker), company_name: str(t.company_name), person_cik: str(t.person_cik),
-            person_name: str(t.person_name), officer_title: str(t.officer_title), trade_date: str(t.trade_date),
+            person_name: str(t.person_name), officer_title: str(t.officer_title),
+            is_director: bool(t.is_director), is_ten_percent_owner: bool(t.is_ten_percent_owner), trade_date: str(t.trade_date),
             form4_lines: int(t.total_transactions), ps_value_bought: dec(t.om_value_bought), ps_value_sold: dec(t.om_value_sold),
             all_value_acquired: dec(t.stock_value_bought), all_value_disposed: dec(t.stock_value_sold),
             shares_owned_after: dec(t.shares_owned_after),

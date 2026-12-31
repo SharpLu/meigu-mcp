@@ -137,6 +137,11 @@ export class KoApiError extends Error {
   }
 }
 
+/** meigu.io is free and sells no plan; the API's "requires Pro" / "requires a paid plan" sentences are from before. */
+const SALES_SENTENCE = /\brequires? (?:an? )?(?:paid|pro)\b|\bupgrade\b/i;
+/** Said wherever something is not open, so that no answer sends a reader to buy or register for it. */
+export const NOT_SOLD = "meigu.io is free and sells no plan that adds it; an account does not add it either.";
+
 /**
  * ko-api's own error text, minus the sentences that send the reader to a ko.io
  * page ("Upgrade at https://ko.io/pricing/", "Get one at https://ko.io/console/keys/").
@@ -146,8 +151,9 @@ export class KoApiError extends Error {
 export function upstreamMessage(message: string): string {
   return message
     .split(/(?<=[.!?])\s+/)
-    .filter((s) => !/(?<![\w.-])(?:[\w-]+\.)*ko\.io\b/i.test(s))
+    .filter((s) => !/(?<![\w.-])(?:[\w-]+\.)*ko\.io\b/i.test(s) && !SALES_SENTENCE.test(s))
     .join(" ")
+    .replace(/\b\w+ plan allows\b/i, "This API key allows")
     .trim();
 }
 
@@ -160,23 +166,23 @@ function planLimitExplanation(code: string, details: Record<string, unknown> | n
   if (typeof d.param === "string" && d.param) bits.push(`parameter \`${d.param}\``);
   if (typeof d.window_start === "string") {
     const basis = typeof d.date_basis === "string" ? `${d.date_basis} ` : "";
-    bits.push(`Free window starts ${basis}${d.window_start}`);
+    bits.push(`open data starts ${basis}${d.window_start}`);
   }
   const head = ` [${bits.join("; ")}]`;
   if (code === "SIGNIN_REQUIRED") {
     return (
-      `${head} This is a limit of keyless (anonymous) access, not missing data: without an API key ` +
-      `meigu.io serves only the first page, capped at 25 rows. Send an API key ` +
-      `(Authorization: Bearer <your key>) to page further.`
+      `${head} This is an access limit, not missing data: without an API key meigu.io serves only the first ` +
+      `page of a list, 25 rows on most. A reader who already has a key can send it (Authorization: Bearer <your key>) ` +
+      `to page further; meigu.io has no page that creates one yet.`
     );
   }
   if (typeof d.param === "string" && d.param) {
     return (
-      `${head} This is a limit of the caller's API plan, not missing data. Retry inside the Free ` +
-      `window (omit \`${d.param}\` to get the plan default), or send an API key with Pro access.`
+      `${head} This is an access limit, not missing data: earlier periods are not open here. Retry inside the ` +
+      `open window (omit \`${d.param}\` to get it). ${NOT_SOLD}`
     );
   }
-  return `${head} This endpoint is not included in the caller's API plan; it is a plan limit, not missing data.`;
+  return `${head} This is an access limit, not missing data: this data is not open here at present. ${NOT_SOLD}`;
 }
 
 /**
@@ -247,14 +253,14 @@ export async function koFetch<T = unknown>(
       if (j?.error?.details && typeof j.error.details === "object") details = j.error.details;
     } catch { /* non-JSON body — ignore */ }
     const generic: Record<number, string> = {
-      400: "Bad request", 401: "Authentication required", 403: "Access forbidden (check your plan)",
+      400: "Bad request", 401: "Authentication required", 403: "Not open",
       404: "Not found", 429: "Rate limit exceeded", 500: "Upstream error", 502: "Upstream error", 503: "Service unavailable",
     };
     const plan = res.status === 403 && (code === "PLAN_REQUIRED" || code === "SIGNIN_REQUIRED")
       ? planLimitExplanation(code, details)
       : res.status === 429 && !config.apiKey
         ? " Without an API key the hourly allowance is shared by everyone whose AI service calls from the same network address, so it can be used up by others. " +
-          "Nothing was looked up: do not report this as missing data. Try again later, or send the reader's own API key (Authorization: Bearer <your key>)."
+          "Nothing was looked up: do not report this as missing data. Try again later, or send the reader's own API key if there is one (Authorization: Bearer <your key>)."
         : "";
     throw new KoApiError(
       `meigu.io API error (${res.status}): ${generic[res.status] ?? "Request failed"}${detail}${plan}`,

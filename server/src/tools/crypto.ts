@@ -174,7 +174,7 @@ export function registerCryptoTools(server: McpServer, config: KoConfig) {
           );
         }
         if (env.meta.softwall?.truncated) {
-          lines.push(`\n*Keyless access: positions capped at ${env.meta.softwall.row_cap} rows by the Free API plan; more exist. Send an API key for all of them.*`);
+          lines.push(`\n*Without an API key positions are capped at ${env.meta.softwall.row_cap} rows; more exist.*`);
         }
       } else {
         lines.push("No spot crypto-ETF positions for this institution.");

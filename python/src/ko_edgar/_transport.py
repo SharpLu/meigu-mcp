@@ -50,7 +50,7 @@ def prepare_params(api_key: str | None, params: Mapping[str, Any]) -> dict[str, 
         else:
             prepared[name] = str(value)
     if not api_key:
-        # Keyless demo mode (rate-limited). Free keys: https://ko.io/console
+        # Keyless demo mode (rate-limited).
         prepared["demo"] = "true"
     return prepared
 

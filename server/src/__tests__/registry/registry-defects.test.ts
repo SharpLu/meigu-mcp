@@ -43,6 +43,11 @@ async function renderEmpty(tool: string): Promise<string> {
   return res.content.map((c) => c.text).join('\n');
 }
 
+it('no tool offers something to buy: meigu.io is free and sells no plan', () => {
+  for (const [name, tool] of registerAllTools())
+    expect(tool.description + JSON.stringify(tool), name).not.toMatch(/\bPro\b|\bupgrade\b|\bpricing\b|paid (?:API )?(?:plan|key)|ko\.io/i);
+});
+
 describe('registry gate (g): declared defects still exist', () => {
   it('the defect table has an entry per known non-param defect', () => {
     expect(BEHAVIOURAL_DEFECTS.map((d) => d.id).sort()).toEqual([
@@ -90,13 +95,13 @@ describe('registry gate (g): declared defects still exist', () => {
    * The inverse of the retired 'filing-document-plan-undeclared' gate. On a
    * Free/keyless caller both paid legs refuse; the tool used to answer with a
    * SUCCESS envelope holding an unsigned link and "(excerpt unavailable: 403)".
-   * It must now say it is paid-only, and a refusal must be an error that names
+   * It must now say it is not open, and a refusal must be an error that names
    * the plan -- a future edit that brings the success envelope back fails here.
    */
   it('sec_get_filing_document states its plan and turns a plan refusal into isError', async () => {
     expect(BEHAVIOURAL_DEFECTS.find((d) => d.id === 'filing-document-plan-undeclared')).toBeUndefined();
     const tool = registerAllTools().get('sec_get_filing_document')!;
-    expect(/\b(paid|pro)\b/i.test(tool.description)).toBe(true);
+    expect(/not open here at present/i.test(tool.description)).toBe(true);
 
     const { KoApiError } = await vi.importActual<typeof import('../../ko-fetch.js')>('../../ko-fetch.js');
     mock.mockReset();
@@ -106,7 +111,7 @@ describe('registry gate (g): declared defects still exist', () => {
     try {
       const res = await tool.handler(PROBES.sec_get_filing_document);
       expect(res.isError).toBe(true);
-      expect(res.content[0].text).toMatch(/plan limit/i);
+      expect(res.content[0].text).toMatch(/access limit/i);
       expect(res.content[0].text).toMatch(/not a missing document/);
     } finally {
       globalThis.fetch = realFetch;
