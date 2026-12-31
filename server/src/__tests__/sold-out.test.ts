@@ -94,7 +94,7 @@ describe("get_institution_holdings: what was sold out", () => {
 
   it("a family: what one filer dropped and another holds did not end; shares are not added up", async () => {
     api({ held: [held("MU")], meta: FAMILY, gone: [gone("MU", "5"), gone("CRWV", "7"), gone("CRWV", "7", { cik: "2" })] });
-    expect((await ask()).out).toMatchObject({ status: "listed", total: 1, rows: [{ ticker: "CRWV", previous_shares: null }] });
+    expect((await ask()).out).toMatchObject({ status: "listed", total: 1, rows: [{ ticker: "CRWV", previous_shares: null, several_lines: true }] });
   });
 
   it.each([["more pages", { total: 4000 }], ["a filer still to report", { meta: { ...FAMILY, partial_members: { quarter: Q } } }]])(
@@ -105,6 +105,20 @@ describe("get_institution_holdings: what was sold out", () => {
       expect(r.text).toContain("Pass entity='filer'");
       expect(r.text).toContain("Do not say that nothing was sold out");
     });
+
+  it("a note that ended is not the stock sold out, and comes last", async () => {
+    const note = gone("", "19940000", { ticker: "", cusip: "47775AAA9", name_of_issuer: "JOBY AVIATION INC", prev_shares: "0" });
+    api({ held: [held("JOBY")], gone: [note, { ...note, cusip: "38046YAD3", name_of_issuer: "GOLAR LNG LTD" }, gone("BABA", "900")] });
+    const r = await ask();
+    expect(r.out).toMatchObject({ total: 3, rows: [{ ticker: "BABA", kind: "stock" }, { ticker: null, kind: "other_security", cusip: "47775AAA9", previous_shares: null }, { cusip: "38046YAD3" }] });
+    expect(r.text).toContain("says nothing about the common stock, which may still be held");
+    expect(r.text).toContain("| **no ticker** | JOBY AVIATION INC (a note or other security, not the common stock) | — |");
+  });
+
+  it("a note booked under the ticker of a stock still held is kept, as a note", async () => {
+    api({ held: [held("JOBY")], gone: [gone("JOBY", "5", { prev_shares: "0" })] });
+    expect((await ask()).out).toMatchObject({ rows: [{ ticker: "JOBY", kind: "other_security" }] });
+  });
 
   it("one stock: sold out is told apart from never held", async () => {
     api({ gone: [gone("BABA", "900")] });

@@ -195,7 +195,13 @@ export const INSTITUTION_HOLDINGS_OUTPUT = {
     .object({
       status: EXIT_STATUS,
       total: Int.describe("How many ended; more than rows when the list was cut; null = not known"),
-      rows: z.array(z.object({ ticker: Str, issuer: Str, quarter_date: Str, previous_shares: Dec, previous_value: Dec })).nullable(),
+      rows: z.array(z.object({
+        kind: z.enum(["stock", "other_security"]).describe("other_security = a note or the like (a value, no share count): NOT the common stock, which may still be held"),
+        cusip: Str, ticker: Str, issuer: Str, quarter_date: Str,
+        previous_shares: Dec.describe("null = not a share position (see kind), or more than one filer reported it (see several_lines)"),
+        previous_value: Dec,
+        several_lines: z.boolean().describe("true = more than one filer or line reported it; the figures are not added up"),
+      })).nullable(),
     })
     .nullable()
     .describe("Positions in the previous 13F and not in this one: they are never in rows. null = not asked for on this page (page 2 on, a position still held, a history)"),

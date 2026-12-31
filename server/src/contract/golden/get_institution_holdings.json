@@ -4,7 +4,7 @@
   "activationGated": false,
   "capturedAt": "2026-12-31",
   "provenance": {
-    "source": "http://127.0.0.1:58391",
+    "source": "http://127.0.0.1:59180",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -100,10 +100,13 @@
               "sold_out": {
                 "rows": {
                   "_array": {
+                    "cusip": "string",
                     "issuer": "string",
+                    "kind": "string",
                     "previous_shares": "string",
                     "previous_value": "string",
                     "quarter_date": "string",
+                    "several_lines": "boolean",
                     "ticker": "string"
                   }
                 },
@@ -138,7 +141,7 @@
               "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
               "BLANK",
               "H3 Sold out -- quarter <DATE>",
-              "TEXT <VAL> positions in the previous <VAL> not in this one. Usually sold; a merger or a change of ticker looks the same, and a <VAL> does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned. Only <VAL> are listed, not the largest ones: the list is in ticker order.*",
+              "TEXT <VAL> positions in the previous <VAL> not in this one. Usually sold; a merger, a change of ticker, or an option or warrant that expired looks the same, and a <VAL> does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned. Only <VAL> are listed, not the largest ones. The count can include notes and other securities: a row marked so says nothing about the common stock, which may still be held.*",
               "BLANK",
               "THEAD Ticker | Issuer | Shares before | Value before",
               "TBODY"

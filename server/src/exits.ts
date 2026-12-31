@@ -18,7 +18,13 @@ export interface Exits<R> {
   rows: R[] | null;
 }
 
-export interface PositionExit { ticker: string | null; issuer: string | null; quarter_date: string | null; previous_shares: string | null; previous_value: string | null }
+export interface PositionExit {
+  /** other_security = the filing gave a value and no share count: a note or the like, never the common stock. */
+  kind: "stock" | "other_security";
+  cusip: string | null; ticker: string | null; issuer: string | null; quarter_date: string | null; previous_shares: string | null; previous_value: string | null;
+  /** More than one filer (or line) reported it, so no one figure is given. */
+  several_lines: boolean;
+}
 export interface HolderExit { cik: string | null; name: string | null; share_change: string | null }
 
 const without = <R>(status: ExitStatus): Exits<R> => ({ status, total: null, rows: null });
@@ -67,17 +73,22 @@ export async function positionExits(config: KoConfig, a: {
     const byStock = new Map<string, PositionExit>();
     for (const r of got) {
       const ticker = str(r.ticker);
-      if (ticker && held.has(ticker)) continue;
-      const key = ticker ?? `${str(r.cusip)}`;
-      const row = { ticker, issuer: str(r.name_of_issuer), quarter_date: str(r.quarter_date), previous_shares: dec(r.prev_shares), previous_value: dec(r.prev_value) };
+      const kind = num(r.prev_shares) === 0 && num(r.prev_value) > 0 ? "other_security" as const : "stock" as const;
+      const row = {
+        kind, cusip: str(r.cusip), ticker, issuer: str(r.name_of_issuer), quarter_date: str(r.quarter_date), 
+        previous_shares: kind === "stock" ? dec(r.prev_shares) : null, previous_value: dec(r.prev_value), several_lines: false,
+      };
+      if (kind === "stock" && ticker && held.has(ticker)) continue;
+      const key = kind === "stock" && ticker ? ticker : `${ticker} ${str(r.cusip) ?? str(r.name_of_issuer)}`;
       // Two lines of one stock (two filers of a family, two CUSIPs): filers of a family can
       // report the same shares, so the lines are not added up.
-      byStock.set(key, byStock.has(key) ? { ...row, previous_shares: null, previous_value: null } : row);
+      byStock.set(key, byStock.has(key) ? { ...row, previous_shares: null, previous_value: null, several_lines: true } : row);
     }
     const all = int(env.meta.total_count) ?? got.length;
     const whole = all <= got.length;
     const rows = [...byStock.values()];
-    if (whole) rows.sort((x, y) => num(y.previous_value) - num(x.previous_value));
+    const last = (r: PositionExit) => Number(r.kind !== "stock") * 2 + Number(!r.ticker);
+    rows.sort((x, y) => last(x) - last(y) || (whole ? num(y.previous_value) - num(x.previous_value) : 0));
     if (rows.length > 0) return { status: "listed", total: whole ? rows.length : a.family ? null : all, rows };
     if (!whole) return without("not_read");
     // Nothing ended -- or there is no earlier filing to have ended from.
@@ -121,4 +132,4 @@ export function exitsText(status: Exclude<ExitStatus, "listed">, of: "position" 
 }
 
 /** Why a position is gone is not in a 13F. */
-export const EXIT_MEANS = "in the previous 13F, not in this one. Usually sold; a merger or a change of ticker looks the same, and a 13F does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned.";
+export const EXIT_MEANS = "in the previous 13F, not in this one. Usually sold; a merger, a change of ticker, or an option or warrant that expired looks the same, and a 13F does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned.";

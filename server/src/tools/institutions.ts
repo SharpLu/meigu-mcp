@@ -305,13 +305,15 @@ export function registerInstitutionTools(server: McpServer, config: KoConfig) {
           const cut = exits.total === null || exits.total > rows.length;
           lines.push(
             `*${exits.total ?? `At least ${rows.length}`} position${exits.total === 1 ? "" : "s"} ${EXIT_MEANS}` +
-              `${cut ? ` Only ${rows.length} are listed, not the largest ones: the list is in ticker order.` : ""}*`,
+              `${cut ? ` Only ${rows.length} are listed, not the largest ones.` : ""} The count can include notes and other securities: a row marked so says nothing about the common stock, which may still be held.*`,
             "",
             "| Ticker | Issuer | Shares before | Value before |",
             "|--------|--------|---------------|--------------|",
-            ...rows.map((r) => `| **${r.ticker ?? "N/A"}** | ${r.issuer ?? "—"} | ${fmtIntExact(r.previous_shares)} | ${r.previous_value === null ? "—" : fmtMoney(r.previous_value)} |`),
+            ...rows.map((r) => `| **${r.ticker ?? "no ticker"}** | ${r.issuer ?? "—"}${r.kind === "stock" ? "" : " (a note or other security, not the common stock)"} | ${r.several_lines ? "more than one filer reported it; not added up" : fmtIntExact(r.previous_shares)} | ${r.previous_value === null ? "—" : fmtMoney(r.previous_value)} |`),
           );
         }
+      } else if (isHistory && page === 1) {
+        lines.push("", "*A quarter without a row is one without the position: if the newest row is older than this manager's latest 13F, the position has ended.*");
       } else if (page > 1 && !tickerFilter) {
         lines.push("", "*Positions sold out since the previous 13F are listed with page=1.*");
       }
