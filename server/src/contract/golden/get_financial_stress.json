@@ -102,7 +102,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_financial_stress: Number must be greater than or equal to 1 at days"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_financial_stress: Too small: expected number to be >=1 at days"
             ],
             "tables": [],
             "verbatim": true

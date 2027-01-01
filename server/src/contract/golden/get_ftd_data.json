@@ -101,7 +101,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_ftd_data: Number must be less than or equal to 1825 at days"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_ftd_data: Too big: expected number to be <=1825 at days"
             ],
             "tables": [],
             "verbatim": true

@@ -240,7 +240,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_congress_member: Required at member"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_congress_member: Invalid input: expected string, received undefined at member"
             ],
             "tables": [],
             "verbatim": true
