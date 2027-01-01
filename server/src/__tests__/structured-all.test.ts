@@ -371,7 +371,7 @@ describe("get_stock_profile: the price as-of date survives (R2 #2)", () => {
   it("reads ko-api's sibling data.price_date into Markdown and structuredContent", async () => {
     mock.mockResolvedValue({ stock: { ticker: "AAPL", current_price: 255.46 }, price_date: "2026-09-25", top_holders: [] } as never);
     const r = await call("get_stock_profile", { ticker: "AAPL" });
-    expect(text(r)).toContain("$255.46 (as of 2026-09-25)");
+    expect(text(r)).toContain("$255.46 (as of 2026-09-25, Yahoo Finance)");
     expect(r.structuredContent!.stock).toMatchObject({ current_price: "255.46", price_date: "2026-09-25" });
   });
 
