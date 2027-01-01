@@ -317,22 +317,6 @@ export const CASES = [
     ],
   },
   {
-    tool: 'sec_get_filing_document',
-    // Paid-only upstream (both legs), so from the keyless gate it is a plan gate
-    // exactly like the four macro tools -- flagged so nobody reads it as coverage.
-    planGated: true,
-    cases: [
-      { name: 'normal', arguments: { cik: APPLE_CIK, accession_no: APPLE_10K },
-        why: 'PLAN GATE, NOT DATA. The free-tier path. Until 2026-09-26 an UNSIGNED link and "(excerpt unavailable: 403)" inside a ' +
-             'SUCCESS envelope (audit warning 7); both legs are paid upstream, so it is now an isError plan-limit ' +
-             'answer saying it is not open -- the retired filing-document-plan-undeclared defect.' },
-      { name: 'empty', arguments: { cik: APPLE_CIK, accession_no: APPLE_10K, file: 'nosuchfile.htm' },
-        why: 'A file that is not in the filing. Keyless, the paid legs refuse before the file is looked up, so ' +
-             'this is the same plan-limit isError as `normal`.' },
-      { name: 'error', arguments: { cik: APPLE_CIK }, why: 'Required `accession_no` missing.' },
-    ],
-  },
-  {
     tool: 'get_stock_financials',
     cases: [
       { name: 'normal', arguments: { ticker: 'AAPL' },
@@ -344,42 +328,6 @@ export const CASES = [
       { name: 'empty', arguments: { ticker: NO_SUCH_TICKER }, why: 'Upstream 404 as isError.' },
       { name: 'error', arguments: { ticker: 'AAPL', period_type: 'monthly' },
         why: 'Outside the period_type enum -- zod -32602 listing the two allowed values.' },
-    ],
-  },
-  {
-    tool: 'get_treasury_yields',
-    planGated: true,
-    cases: [
-      { name: 'normal', arguments: {}, why: 'PLAN GATE, NOT DATA -- see planGated below.' },
-      { name: 'empty', arguments: { days: 1 }, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'error', arguments: { days: 9999 }, why: 'Above the days clamp (max 3650) -- zod, never touches the network.' },
-    ],
-  },
-  {
-    tool: 'get_fed_rates',
-    planGated: true,
-    cases: [
-      { name: 'normal', arguments: {}, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'empty', arguments: { days: 1 }, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'error', arguments: { days: 0 }, why: 'Below the days minimum (1).' },
-    ],
-  },
-  {
-    tool: 'get_economic_indicators',
-    planGated: true,
-    cases: [
-      { name: 'normal', arguments: {}, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'empty', arguments: { days: 1 }, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'error', arguments: { category: 'gdp' }, why: 'Outside the category enum.' },
-    ],
-  },
-  {
-    tool: 'get_financial_stress',
-    planGated: true,
-    cases: [
-      { name: 'normal', arguments: {}, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'empty', arguments: { days: 1 }, why: 'PLAN GATE, NOT DATA.' },
-      { name: 'error', arguments: { days: 0 }, why: 'Below the days minimum (1).' },
     ],
   },
   {
@@ -481,21 +429,8 @@ export const CASES = [
 ];
 
 /**
- * The 5 tools free/demo callers cannot reach: the 4 macro tools, plus
- * sec_get_filing_document (both of its legs are paid upstream; flagged since
- * 2026-09-26, when its plan refusal stopped hiding inside a success envelope).
- *
- * Their `normal` and `empty` fixtures pin a 403 PLAN GATE and contain no data
- * whatsoever. That is a real contract and worth pinning -- the day the gate
- * stops returning 403 for an unauthenticated caller, a paid dataset is being
- * given away and this gate says so -- but it is NOT data coverage, and nobody
- * reading these fixtures later should mistake it for any. The data path of
- * these five tools is UNTESTED by this gate.
- *
- * Closing that needs a paid-tier meigu.io key: at capture time `.secrets/` was
- * empty, `CLOUDFLARE_API_TOKEN` was unset and `wrangler whoami` reported not
- * logged in, so the QA Pro key (`qa_mcp_test_f7a2b3e7`, in prod D1) could not
- * be read. See docs/GOLDEN_CONTRACT.md, "What this gate does not prove".
+ * Tools that answer every caller with "not open". Empty, and it stays empty: the five there were (four macro tools,
+ * sec_get_filing_document) left the list on 2027-01-01. A tool is listed when its data can be had.
  */
 export const PLAN_GATED_TOOLS = CASES.filter((t) => t.planGated).map((t) => t.tool);
 

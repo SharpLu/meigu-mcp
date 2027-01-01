@@ -73,16 +73,16 @@ const KEYLESS_WINDOW = (basis: string, returned: number, cap = 25) => ({
 beforeEach(() => { mock.mockReset(); });
 
 // ── tools/list ──────────────────────────────────────────────────────────────
-describe("tools/list: annotations on all 26, outputSchema where structured", () => {
+describe("tools/list: annotations on all 21, outputSchema where structured", () => {
   it("every tool is read-only and open-world", async () => {
     const { tools } = await (await connect()).listTools();
-    expect(tools.length).toBe(26);
+    expect(tools.length).toBe(21);
     for (const t of tools) {
       expect(t.annotations, t.name).toMatchObject({ readOnlyHint: true, openWorldHint: true, destructiveHint: false });
     }
   });
 
-  it("every one of the 26 tools declares an outputSchema", async () => {
+  it("every one of the 21 tools declares an outputSchema", async () => {
     const { tools } = await (await connect()).listTools();
     const without = tools.filter((t) => !t.outputSchema).map((t) => t.name);
     expect(without, `tools without outputSchema: ${without.join(", ")}`).toEqual([]);

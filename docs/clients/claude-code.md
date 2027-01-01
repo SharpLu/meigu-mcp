@@ -32,8 +32,8 @@ Claude will call `get_stock_holders` and cite the underlying 13F filings.
 ## Troubleshooting
 
 - `disconnected` → check corporate proxy allows `https://mcp.meigu.io`.
-- `403 Not open [PLAN_REQUIRED]` → the 4 macro tools, `sec_get_filing_document` and
-  earlier history are not open at present. There is no plan to buy; the
+- `403 Not open [PLAN_REQUIRED]` → earlier history and annual statements are not open at
+  present. There is no plan to buy; the
   [access table](../../README.md#access) says what is open.
 - API-key quota resets at 00:00 UTC.
 

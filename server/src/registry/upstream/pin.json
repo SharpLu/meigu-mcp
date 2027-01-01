@@ -4,7 +4,7 @@
   "rev": "origin/main",
   "commit": "685a3a020576ddb751f4e0bc9477549c2594bc54",
   "pinnedAt": "2026-10-16",
-  "contractSha256": "1c280d5b005ffb4df885a5724ee68a548135752ef5d1f8b83ebc874c5d15d80d",
+  "contractSha256": "ea23a85a43cf6058038af20bbde7ed02a930c147e2bc7b8ab5eb8f2bd387a0d7",
   "files": {
     "src/registry/routes.ts": "15fb77dd071fd730085016df421d80e0b39e7720",
     "src/lib/api-auth.ts": "83f01a5c7ea8c41173b01c466fbf6c656cd7d60b",
@@ -25,11 +25,7 @@
     "src/routes/v1/form144-notices.ts": "c5d41db96542fc1ea89ddd75d5a7d5b6ac3158d5",
     "src/routes/v1/filings.ts": "5bcb7e5e158b0f486e7fba54b6001c63cafd7217",
     "src/routes/v1/stock-financials-history.ts": "87d719182f6ac29c446cab96aa4dfdcd2d188414",
-    "src/routes/v1/treasury-yields.ts": "919fb9907b342ccdcf7d2300ab10737f3ba4052a",
-    "src/routes/v1/fed-rates.ts": "440a2eb0eb592c634f53d19329bc044e23de9f61",
-    "src/routes/v1/economic-indicators.ts": "ed69d193b91d9451bf1fc26fc0eeb7b3ab220c09",
     "src/routes/v1/sec-ftd.ts": "66a2fcf13bc5f59382d97dcef870c1bd815db4c8",
-    "src/routes/v1/financial-stress.ts": "dbdc03b24c9e128d34f3591a4a3fd7cdba1d83ff",
     "src/routes/v1/crypto.ts": "cb0d2ddab327d007b5eb609859fe3a9591a50587",
     "src/routes/v1/eu.ts": "b11c26dbb86c8e7b796016801faaf219a9e0c713"
   }

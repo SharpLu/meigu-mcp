@@ -133,30 +133,17 @@ describe("the three `days`-window tools disclose a full page instead of hiding i
     expect(text).not.toMatch(/showing\s+[\d,]+\s+of\s+[\d,]+/i); // not a total
   });
 
-  for (const name of ["get_ftd_data", "get_economic_indicators", "get_financial_stress"] as const) {
+  for (const name of ["get_ftd_data"] as const) {
     it(`${name} declares a page size with a default and ko-api's own ceiling`, () => {
       const schema = tools().get(name)!.schema as Record<string, z.ZodTypeAny>;
       expect(schema.page.parse(undefined)).toBe(1);
       expect(schema.limit.parse(undefined)).toBe(100);
-      // 500 is ko-api's per_page clamp on all three routes; a tool that offered
+      // 500 is ko-api's per_page clamp; a tool that offered
       // more would promise a page size the route silently shrinks.
       expect(schema.limit.parse(500)).toBe(500);
       expect(() => schema.limit.parse(501)).toThrow();
     });
   }
-
-  it("the two NON-paginating days tools are deliberately left alone", async () => {
-    // /treasury/yields and /fed/rates run `LIMIT {days}` with no per_page at all,
-    // so `days` already governs the row count and adding paging there would be
-    // inventing a boundary that does not exist upstream.
-    for (const name of ["get_treasury_yields", "get_fed_rates"] as const) {
-      mock.mockReset();
-      mock.mockResolvedValue([] as unknown as never);
-      await tools().get(name)!.handler({ days: 90 });
-      const params = mock.mock.calls[0][2] as Record<string, unknown>;
-      expect(params).toEqual({ days: 90 });
-    }
-  });
 });
 
 describe("paging never advertises a page the caller cannot open (EVAL_CODEX_TECH #6)", () => {

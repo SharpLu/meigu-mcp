@@ -73,7 +73,7 @@ Browse the [documentation index](docs/README.md) for setup guides, package docs,
 
 | Directory | What it is |
 |-----------|------------|
-| [`server/`](server) | **The hosted MCP server** (mcp.meigu.io) — Cloudflare Worker, 32 tools, deployed from this repo |
+| [`server/`](server) | **The hosted MCP server** (mcp.meigu.io) — Cloudflare Worker, 27 tools, deployed from this repo |
 | [`docs/clients/`](docs/clients) | Verified setup guides for every MCP client |
 | [`python/`](python) | `ko-edgar` — official Python SDK (sync + async, typed) |
 | [`typescript/sdk/`](typescript/sdk) | `@ko-io/sdk` — official TypeScript SDK (Node 18+, browsers, edge) |
@@ -129,14 +129,13 @@ logs, histories and screenshots.
 | Fails-to-deliver + Reg SHO | Short-side stress footprints | trailing 92 days |
 | Stock prices & financials | Daily OHLCV + XBRL-derived 10-K/10-Q statements incl. cash, capex, free cash flow, buybacks, dividends | prices: trailing 365 days · statements: latest quarter |
 | SEC filings gateway | Any filing document, signed shareable links | list (each filer's recent filings: the latest 1,000 or so, or the last year if that is more) and index; not the documents |
-| Macro (Treasury, Fed, CPI, OFR stress) | Daily federal sources | not open |
 | European disclosures (SE, NL, DK, UK) | Insider dealings (PDMR), major holdings, net short positions (not UK), annual reports; per-row source credit. Live: all four since 2026-10-17 (UK has no short positions) -- `get_eu_markets` shows what is live | trailing window |
 
 All data is source-traced through the pipeline, and the filings gateway can
 pull the underlying SEC documents — so your agent cites real filings instead
 of inventing numbers.
 
-## The 32 MCP tools
+## The 27 MCP tools
 
 **Institutions**: `get_institution_holdings` · `list_institutions` ·
 **Stocks**: `get_stock_profile` · `get_stock_holders` · `get_stock_activity` ·
@@ -145,11 +144,9 @@ of inventing numbers.
 **Congress**: `get_congress_trades` · `get_congress_member` ·
 **Government contracts**: `get_gov_contracts` · `search_gov_contracts` ·
 **Crypto**: `get_crypto_exposure` · `get_crypto_holders` · `get_crypto_holder` ·
-**Filings**: `sec_list_filings` · `sec_get_filing_index` · `sec_get_filing_document` ·
+**Filings**: `sec_list_filings` · `sec_get_filing_index` ·
 **Short data**: `get_ftd_data` ·
 **Search**: `search` · **Form 144**: `get_form144_notices` ·
-**Macro (not open at present)**: `get_treasury_yields` · `get_fed_rates` ·
-`get_economic_indicators` · `get_financial_stress` ·
 **Europe**: `get_eu_markets` · `get_eu_insider_dealings` · `get_eu_major_holdings` ·
 `get_eu_short_positions` · `get_eu_annual_reports` · `get_eu_issuer`
 

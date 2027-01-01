@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.SharpLu/meigu-mcp",
-  "description": "Real SEC, 13F, insider, congress & macro data your AI agent can cite. Hosted MCP, 32 tools.",
+  "description": "Real SEC, 13F, insider, congress & EU data your AI agent can cite. Hosted MCP, 27 tools.",
   "version": "1.6.0",
   "repository": {
     "url": "https://github.com/SharpLu/meigu-mcp",

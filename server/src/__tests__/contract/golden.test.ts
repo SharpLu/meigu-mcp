@@ -33,7 +33,7 @@ import type { GoldenFixture } from "../../contract/skeleton.d.mts";
 const fixtures: GoldenFixture[] = await loadFixtures(goldenDir());
 const allCases = fixtures.flatMap((f) => f.cases.map((c) => ({ fixture: f, c })));
 
-// The 32 tools the deploy health check counts, asserted independently of the
+// The 27 tools the deploy health check counts, asserted independently of the
 // manifest so the two cannot drift into agreeing with each other while both
 // being wrong.
 const EXPECTED_TOOLS = [
@@ -43,9 +43,9 @@ const EXPECTED_TOOLS = [
   "get_insider_trades", "list_insider_traders",
   "get_congress_trades", "get_congress_member",
   "search", "get_form144_notices",
-  "sec_list_filings", "sec_get_filing_index", "sec_get_filing_document",
+  "sec_list_filings", "sec_get_filing_index",
   "get_stock_financials",
-  "get_treasury_yields", "get_fed_rates", "get_economic_indicators", "get_ftd_data", "get_financial_stress",
+  "get_ftd_data",
   "get_crypto_exposure", "get_crypto_holders", "get_crypto_holder",
   "get_eu_markets", "get_eu_insider_dealings", "get_eu_major_holdings", "get_eu_short_positions",
   "get_eu_annual_reports", "get_eu_issuer",
@@ -175,7 +175,7 @@ describe("envelope shape", () => {
 // ---------------------------------------------------------------------------
 
 describe("fixtures", () => {
-  it("one fixture per tool, and exactly the 32 tools the deploy check counts", () => {
+  it("one fixture per tool, and exactly the 27 tools the deploy check counts", () => {
     expect(fixtures.map((f) => f.tool).sort()).toEqual([...EXPECTED_TOOLS].sort());
     expect(TOOLS.sort()).toEqual([...EXPECTED_TOOLS].sort());
   });
@@ -253,31 +253,16 @@ describe("fixtures", () => {
       .filter((f) => !f.cases.some((c) =>
         !c.contract.isError && c.contract.blocks.some((b) => b.tables.length > 0 || b.lines.length >= 4)))
       .map((f) => f.tool);
-    // The 5 plan-gated tools cannot reach data from the free tier, by design;
-    // an activation-gated tool (none since SE went live) serves no rows yet.
+    // (an activation-gated tool, none since SE went live, serves no rows yet)
     expect(hollow.sort(), `no populated contract pinned for:\n${hollow.join("\n")}`)
       .toEqual([...PLAN_GATED_TOOLS, ...ACTIVATION_GATED_TOOLS].sort());
   });
 });
 
-describe("plan-gated tools are labelled, so nobody mistakes a 403 for coverage", () => {
-  it("all five pin the gate and are flagged as such", () => {
-    expect(PLAN_GATED_TOOLS.sort()).toEqual(
-      ["get_economic_indicators", "get_fed_rates", "get_financial_stress", "get_treasury_yields", "sec_get_filing_document"],
-    );
-    for (const tool of PLAN_GATED_TOOLS) {
-      const f = fixtures.find((x) => x.tool === tool)!;
-      expect(f.planGated, `${tool} must be flagged planGated`).toBe(true);
-      const normal = f.cases.find((c) => c.name === "normal")!;
-      expect(normal.contract.isError, `${tool}.normal should be the 403 gate`).toBe(true);
-      const text = normal.contract.blocks[0].lines.join(" ");
-      expect(text, `${tool}.normal pins something other than the plan gate`).toMatch(/meigu\.io API error \(403\)|^TEXT Access limit \(PLAN_REQUIRED\)/);
-      expect(normal.why).toContain("PLAN GATE");
-    }
-  });
-
-  it("a fixture flagged planGated is one of the five, and vice versa", () => {
-    expect(fixtures.filter((f) => f.planGated).map((f) => f.tool).sort()).toEqual([...PLAN_GATED_TOOLS].sort());
+describe("no listed tool is closed to everybody", () => {
+  it("no case and no fixture pins a plan gate as a tool's normal answer", () => {
+    expect(PLAN_GATED_TOOLS).toEqual([]);
+    expect(fixtures.filter((f) => f.planGated || f.cases.find((c) => c.name === "normal")?.contract.isError).map((f) => f.tool)).toEqual([]);
   });
 });
 

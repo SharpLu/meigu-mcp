@@ -46,13 +46,7 @@ export const MCP_UPSTREAM_ROUTES = [
   'GET /api/v1/form144-notices',
   'GET /api/v1/filings/:cik',
   'GET /api/v1/filings/:cik/:accession',
-  'GET /api/v1/filings/:cik/:accession/share',
-  'GET /api/v1/filings/:cik/:accession/file',
-  'GET /api/v1/treasury/yields',
-  'GET /api/v1/fed/rates',
-  'GET /api/v1/economic/indicators',
   'GET /api/v1/sec/ftd',
-  'GET /api/v1/stress/ofr',
   'GET /api/v1/crypto/exposure-summary',
   'GET /api/v1/crypto/institutional-holders',
   'GET /api/v1/crypto/holder/:cik',
@@ -66,7 +60,7 @@ export const MCP_UPSTREAM_ROUTES = [
 
 /**
  * ko-api route files whose handlers are scanned for query-param reads.
- * Derived from the `file` field of the registry entries the 24 MCP tools call
+ * Derived from the `file` field of the registry entries the MCP tools call
  * (plus resolve.ts's /institutions leg) -- keep in sync via
  * `npm run registry:refresh-pin`, which fails if a route in the MCP registry
  * maps to a file that is not listed here.
@@ -86,11 +80,7 @@ export const SCANNED_ROUTE_FILES = [
   'src/routes/v1/form144-notices.ts',
   'src/routes/v1/filings.ts',
   'src/routes/v1/stock-financials-history.ts',
-  'src/routes/v1/treasury-yields.ts',
-  'src/routes/v1/fed-rates.ts',
-  'src/routes/v1/economic-indicators.ts',
   'src/routes/v1/sec-ftd.ts',
-  'src/routes/v1/financial-stress.ts',
   'src/routes/v1/crypto.ts',
   'src/routes/v1/eu.ts',
 ];
