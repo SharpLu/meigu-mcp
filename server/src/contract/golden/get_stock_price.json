@@ -2,9 +2,9 @@
   "tool": "get_stock_price",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-31",
+  "capturedAt": "2027-01-01",
   "provenance": {
-    "source": "http://127.0.0.1:55814",
+    "source": "http://127.0.0.1:60567",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -27,6 +27,9 @@
               }
             },
             "structuredContent": {
+              "basis_breaks": {
+                "_array": null
+              },
               "company": "string",
               "days_requested": "number",
               "latest": {
@@ -50,6 +53,7 @@
                 "window_end": "string",
                 "window_start": "string"
               },
+              "price_basis": "string",
               "rows": {
                 "_array": {
                   "close": "string",
@@ -61,6 +65,7 @@
                 }
               },
               "rows_returned": "number",
+              "source": "string",
               "ticker": "string",
               "total_return_pct": "string"
             }
@@ -83,6 +88,8 @@
               "BLANK",
               "THEAD Date | Open | High | Low | Close | Volume",
               "TBODY",
+              "BLANK",
+              "TEXT Source: Yahoo Finance, daily prices collected by meigu.io, <DATE> to <DATE> (daily closes, not live quotes; adjusted for the splits and spin-offs known on the day each price was collected, so older prices may not yet be converted for a recent split (basis_breaks lists those found); dividends are not added back).",
               "BLANK",
               "TEXT *Open window: date <DATE> to <DATE>. Earlier data exists but is not open here -- it is not absent.*"
             ],
@@ -128,6 +135,9 @@
               }
             },
             "structuredContent": {
+              "basis_breaks": {
+                "_array": null
+              },
               "company": "null",
               "days_requested": "number",
               "latest": "null",
@@ -145,10 +155,12 @@
                 "window_end": "string",
                 "window_start": "string"
               },
+              "price_basis": "string",
               "rows": {
                 "_array": null
               },
               "rows_returned": "number",
+              "source": "string",
               "ticker": "string",
               "total_return_pct": "null"
             }

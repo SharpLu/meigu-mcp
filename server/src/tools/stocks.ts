@@ -87,7 +87,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         `| **Sector** | ${s.sector || "N/A"} |`,
         `| **Industry** | ${s.industry || "N/A"} |`,
         `| **Market Cap** | ${fmtMoney(s.market_cap)} |`,
-        `| **Price** | $${s.current_price?.toFixed(2) ?? "N/A"}${priceDate ? ` (as of ${priceDate})` : ""} |`,
+        `| **Price** | $${s.current_price?.toFixed(2) ?? "N/A"}${priceDate ? ` (as of ${priceDate}, Yahoo Finance)` : ""} |`,
         `| **Previous Close** | $${s.previous_close?.toFixed(2) ?? "N/A"} |`,
         `| **52W High** | $${s.fifty_two_week_high?.toFixed(2) ?? "N/A"} |`,
         `| **52W Low** | $${s.fifty_two_week_low?.toFixed(2) ?? "N/A"} |`,
@@ -557,8 +557,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         return {
           content: [{ type: "text", text: `No daily price on file for ${t} in the last ${days} days. That is missing data; it does not say the stock is not traded.\n${securityLine(security)}` }],
           structuredContent: {
-            ticker: t, company: security.company, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
-            total_return_pct: null, period_high_close: null, period_low_close: null, rows: [], plan_limit: planLimitOf(env.meta),
+            ticker: t, company: security.company, source: PRICE_SOURCE, price_basis: PRICE_BASIS, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
+            total_return_pct: null, period_high_close: null, period_low_close: null, basis_breaks: breaksOf(env.meta), rows: [], plan_limit: planLimitOf(env.meta),
           },
         };
       }
@@ -568,9 +568,13 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       const desc = [...prices].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
       const latest = desc[0];
       const first = desc[desc.length - 1];
-      const totalReturn = ((latest.close - first.close) / first.close) * 100;
-      const high = Math.max(...desc.map((p) => p.close));
-      const low = Math.min(...desc.map((p) => p.close));
+      const breaks = breaksOf(env.meta);
+      const comparable = !breaks?.length; // across a break the prices are on two footings: no change, high or low
+      const change = ((latest.close - first.close) / first.close) * 100;
+      const totalReturn = comparable && Number.isFinite(change) ? change : null;
+      const high = comparable ? Math.max(...desc.map((p) => p.close)) : null;
+      const low = comparable ? Math.min(...desc.map((p) => p.close)) : null;
+      const NOT_COMPUTED = "not computed (see below)";
 
       const lines: string[] = [
         `## ${t} Price — ${period}`,
@@ -580,11 +584,13 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         `|--------|-------|`,
         `| **Latest** | $${latest.close.toFixed(2)} (${latest.date}) |`,
         `| **Period Start** | $${first.close.toFixed(2)} (${first.date}) |`,
-        `| **Total Return** | ${fmtPct(totalReturn)} |`,
-        `| **Period High** | $${high.toFixed(2)} |`,
-        `| **Period Low** | $${low.toFixed(2)} |`,
+        `| **Price Change** (no dividends) | ${comparable ? fmtPct(totalReturn) : NOT_COMPUTED} |`,
+        `| **Period High** | ${high === null ? NOT_COMPUTED : `$${high.toFixed(2)}`} |`,
+        `| **Period Low** | ${low === null ? NOT_COMPUTED : `$${low.toFixed(2)}`} |`,
         `| **Data Points** | ${prices.length} |`,
       ];
+      if (breaks?.length) lines.push("", `Prices before and after these days cannot be compared, so no change, high or low is given: ${breaks.map(breakLine).join("; ")}.`);
+      if (breaks === null) lines.push("", "Not checked for unconverted splits in this answer: the change, high and low may be wrong if the stock split in this period.");
 
       // Full daily series (newest-first) for backtesting/charting, or the recent 10.
       const rows = series ? desc.slice(0, limit) : desc.slice(0, 10);
@@ -594,6 +600,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       for (const p of rows) {
         lines.push(`| ${p.date} | $${p.open?.toFixed(2) ?? "—"} | $${p.high?.toFixed(2) ?? "—"} | $${p.low?.toFixed(2) ?? "—"} | $${p.close.toFixed(2)} | ${fmtShares(p.volume)} |`);
       }
+      lines.push("", `Source: ${PRICE_SOURCE}, ${str(first.date)} to ${str(latest.date)} (${PRICE_BASIS}).`);
       const w = windowLine(env.meta);
       if (w) lines.push("", w);
       if (env.meta.softwall?.truncated) {
@@ -605,14 +612,17 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         structuredContent: {
           ticker: t,
           company: security.company,
+          source: PRICE_SOURCE,
+          price_basis: PRICE_BASIS,
           period,
           days_requested: days,
           rows_returned: prices.length,
           latest: { date: str(latest.date), close: dec(latest.close) },
           period_start: { date: str(first.date), close: dec(first.close) },
-          total_return_pct: Number.isFinite(totalReturn) ? dec(totalReturn) : null,
+          total_return_pct: totalReturn === null ? null : dec(totalReturn),
           period_high_close: dec(high),
           period_low_close: dec(low),
+          basis_breaks: breaks,
           rows: rows.map(ohlcv),
           plan_limit: planLimitOf(env.meta),
         },
@@ -621,6 +631,29 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
     { outputSchema: STOCK_PRICE_OUTPUT },
   );
 }
+
+/** Where a price comes from and what it is: an AI quoting it must be able to say so. */
+const PRICE_SOURCE = "Yahoo Finance, daily prices collected by meigu.io";
+const PRICE_BASIS = "daily closes, not live quotes; adjusted for the splits and spin-offs known on the day each price was collected, so older prices may not yet be converted for a recent split (basis_breaks lists those found); dividends are not added back";
+
+/** meta.basis_breaks: days where the stored prices change footing. Nothing may be computed across one. */
+interface BasisBreak { date: string; prev_date: string | null; split_factor: number | null }
+/** null = the API has not checked (or is too old to say): that is not "no break". */
+const breaksOf = (meta: unknown): BasisBreak[] | null => {
+  const b = (meta as { basis_breaks?: unknown } | undefined)?.basis_breaks;
+  return Array.isArray(b) ? (b as BasisBreak[]).map((x) => ({ date: String(x.date), prev_date: x.prev_date ?? null, split_factor: x.split_factor ?? null })) : null;
+};
+/** 3 -> "a 3-for-1 split", 0.1 -> "a 1-for-10 reverse split", 1.5 -> "a 3-for-2 split". */
+export function splitWords(factor: number): string {
+  for (let den = 1; den <= 100; den++) {
+    const num = factor * den;
+    if (Math.round(num) >= 1 && Math.abs(num - Math.round(num)) < 1e-4 * den) return `a ${Math.round(num)}-for-${den} ${factor < 1 ? "reverse split" : "split"}`;
+  }
+  return `a split by a factor of ${factor}`;
+}
+const breakLine = (b: BasisBreak): string => b.split_factor
+  ? `${b.date}: ${splitWords(b.split_factor)}; prices before that day are not converted for it`
+  : `${b.date}: a jump in price that may be a split; not confirmed yet`;
 
 // ---------------------------------------------------------------------------
 // Types
