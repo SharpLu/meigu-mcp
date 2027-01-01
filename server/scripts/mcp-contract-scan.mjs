@@ -58,11 +58,7 @@ const T = {
   get_form144_notices: { ticker: "AAPL" },
   sec_list_filings: { cik: "320193" },
   get_stock_financials: { ticker: "AAPL" },
-  get_treasury_yields: {},
-  get_fed_rates: {},
-  get_economic_indicators: {},
   get_ftd_data: { ticker: "AAPL" },
-  get_financial_stress: {},
   // crypto (after deploy)
   get_crypto_exposure: {},
   get_crypto_holders: {},
@@ -76,7 +72,6 @@ const T = {
   get_eu_issuer: { country: "se", issuer: "lei:213800EKD193RVI9HL76" },
   // filing detail tools need a real accession; covered shallowly
   sec_get_filing_index: { cik: "320193", accession_no: "0000320193-24-000123" },
-  sec_get_filing_document: { cik: "320193", accession_no: "0000320193-24-000123" },
 };
 
 async function main() {
@@ -117,11 +112,10 @@ async function main() {
   const hasCrypto = tools.includes("get_crypto_exposure") && tools.includes("get_crypto_holders");
   console.log(`crypto tools present: ${hasCrypto ? "YES" : "NO (deploy pending)"}`);
 
-  // demo fallback proof: gated tools must be GATED (403), not OK, in demo mode
+  // nothing on the list may be closed to a caller without a key
   if (!KEY) {
-    const gatedTools = ["get_treasury_yields", "get_fed_rates", "get_economic_indicators", "get_financial_stress"];
-    const leaked = gatedTools.filter((t) => results[t]?.tag === "OK");
-    console.log(`demo fallback (gated tools 403 not data): ${leaked.length === 0 ? "PASS" : "FAIL -- leaked: " + leaked.join(",")}`);
+    const closed = tools.filter((t) => results[t]?.tag === "GATED");
+    console.log(`every listed tool is open: ${closed.length === 0 ? "PASS" : "FAIL -- " + closed.join(",")}`);
   }
 
   // Summary

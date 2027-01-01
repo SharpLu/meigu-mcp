@@ -496,61 +496,8 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
       { path: '/api/v1/filings/:cik/:accession', method: 'GET', params: [], transport: 'koFetch', role: 'primary' },
     ],
   },
-  {
-    tool: 'sec_get_filing_document',
-    file: 'src/tools/filings.ts',
-    inputs: ['cik', 'accession_no', 'file', 'include_excerpt'],
-    paginationInputs: [],
-    plan: 'paid',
-    planReason: 'both legs are paid upstream: /share = apiKeyPaid, /file = signedTokenOrApiKeyPaid',
-    upstreamRoutes: [
-      {
-        path: '/api/v1/filings/:cik/:accession/share', method: 'GET', params: ['file'],
-        transport: 'koFetch', role: 'share-link',
-        conditional: '`file` is sent only when the caller named a file inside the filing',
-      },
-      {
-        path: '/api/v1/filings/:cik/:accession/file', method: 'GET', params: ['file', 'format'],
-        transport: 'fetch', role: 'excerpt',
-        conditional: 'only when include_excerpt (default true); bare fetch(), so ko-fetch.ts error handling does not apply',
-      },
-    ],
-  },
 
-  // ── macro (4 of these 5 are gated off free/demo) ─────────────────────────
-  {
-    tool: 'get_treasury_yields',
-    file: 'src/tools/macro.ts',
-    inputs: ['days'],
-    paginationInputs: [],
-    plan: 'paid',
-    planReason: 'PLAN_GATES.free.blockedPrefixes contains /api/v1/treasury',
-    upstreamRoutes: [
-      { path: '/api/v1/treasury/yields', method: 'GET', params: ['days'], transport: 'koFetch', role: 'primary' },
-    ],
-  },
-  {
-    tool: 'get_fed_rates',
-    file: 'src/tools/macro.ts',
-    inputs: ['days'],
-    paginationInputs: [],
-    plan: 'paid',
-    planReason: 'PLAN_GATES.free.blockedPrefixes contains /api/v1/fed',
-    upstreamRoutes: [
-      { path: '/api/v1/fed/rates', method: 'GET', params: ['days'], transport: 'koFetch', role: 'primary' },
-    ],
-  },
-  {
-    tool: 'get_economic_indicators',
-    file: 'src/tools/macro.ts',
-    inputs: ['category', 'days', 'page', 'limit'],
-    paginationInputs: ['page', 'limit'],
-    plan: 'paid',
-    planReason: 'PLAN_GATES.free.blockedPrefixes contains /api/v1/economic',
-    upstreamRoutes: [
-      { path: '/api/v1/economic/indicators', method: 'GET', params: ['category', 'days', 'page', 'per_page'], transport: 'koFetch', role: 'primary' },
-    ],
-  },
+  // ── fails to deliver (the macro tools beside it were never open: gone 2027-01-01) ──
   {
     tool: 'get_ftd_data',
     file: 'src/tools/macro.ts',
@@ -565,17 +512,6 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
         conditional: 'only when the ticker is not on the list meigu.io publishes (security.ts)',
       },
       { path: '/api/v1/sec/ftd', method: 'GET', params: ['ticker', 'days', 'page', 'per_page'], transport: 'koFetch', role: 'primary' },
-    ],
-  },
-  {
-    tool: 'get_financial_stress',
-    file: 'src/tools/macro.ts',
-    inputs: ['days', 'page', 'limit'],
-    paginationInputs: ['page', 'limit'],
-    plan: 'paid',
-    planReason: 'PLAN_GATES.free.blockedPrefixes contains /api/v1/stress',
-    upstreamRoutes: [
-      { path: '/api/v1/stress/ofr', method: 'GET', params: ['days', 'page', 'per_page'], transport: 'koFetch', role: 'primary' },
     ],
   },
 
@@ -811,13 +747,12 @@ export interface SilentTruncation {
  * covered by INERT_PARAMS instead, so a defect appears in exactly one table.
  */
 export const SILENT_TRUNCATIONS: readonly SilentTruncation[] = [
-  // EMPTY, and that is the assertion. The three entries that lived here --
-  // get_ftd_data, get_economic_indicators, get_financial_stress -- each called a
-  // paginated route with no row-count param at all and were handed the upstream
-  // 50-row default (measured: {GME, days:1825} rendered 50 rows of a
-  // total_count of 1,025, with no notice and no page input). All three now take
-  // `page` + `limit` and send `page` + `per_page`, and each says so when a page
-  // comes back full. Gate (e) keeps this table empty: a tool that starts calling
+  // EMPTY, and that is the assertion. get_ftd_data lived here: it
+  // called a paginated route with no row-count param at all and was handed the
+  // upstream 50-row default (measured: {GME, days:1825} rendered 50 rows of a
+  // total_count of 1,025, with no notice and no page input). It now takes
+  // `page` + `limit`, sends `page` + `per_page`, and says so when a page comes
+  // back full. Gate (e) keeps this table empty: a tool that starts calling
   // a paginated route without a row count fails there rather than landing a new
   // entry here.
 ];

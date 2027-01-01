@@ -205,18 +205,7 @@ const FIXTURES: Record<string, Fixture> = {
     populated: same({ cik: "320193", accession: "0000320193-25-000079", files: [{ name: "a.htm", type: "10-K", size: 10, lastModified: "x" }] }),
     empty: same({ cik: "320193", accession: "0000320193-25-000079", files: [] }),
   },
-  sec_get_filing_document: {
-    args: { cik: "320193", accession_no: "0000320193-25-000079" },
-    populated: same({ url: "https://api.meigu.io/signed", expires_at: "2026-09-27T00:00:00Z" }),
-    // "Empty": a signed link but the excerpt is unavailable -- still a usable, successful answer.
-    empty: same({ url: "https://api.meigu.io/signed", expires_at: "2026-09-27T00:00:00Z" }),
-    fetchStatus: { populated: 200, empty: 404 },
-  },
-  get_treasury_yields: { args: {}, populated: same([{ date: "2026-09-25", m1: 4.1, m3: 4, m6: 3.9, y1: 3.8, y2: 3.6, y5: 3.7, y10: 4.1, y30: 4.7 }]), empty: same([]) },
-  get_fed_rates: { args: {}, populated: same([{ date: "2026-09-25", fed_funds_rate: 4.33, sofr: 4.3, prime_rate: 7.5, treasury_3m: 4, treasury_2y: 3.6, treasury_10y: 4.1, treasury_30y: 4.7 }]), empty: same([]) },
-  get_economic_indicators: { args: {}, populated: same(env([{ date: "2026-08-01", series_id: "CPI", series_name: "CPI", value: 321.5, category: "cpi" }])), empty: same(env([])) },
   get_ftd_data: { args: { ticker: "GME" }, populated: same(env([{ settlement_date: "2026-09-10", ticker: "GME", quantity: 57727, price: 24.31 }])), empty: same(env([])) },
-  get_financial_stress: { args: {}, populated: same(env([{ date: "2026-09-25", series_name: "OFR FSI", value: -1.234 }])), empty: same(env([])) },
   get_crypto_exposure: {
     args: {},
     populated: same({ complex: { total_usd: "28000000000", qoq_change: "1", products: 1 }, products: [{ product_ticker: "IBIT", product_name: "iShares", sponsor: "BlackRock", holders: "1400", total_usd: "1", prev_usd: "1", qoq_change: "0" }] }),
@@ -251,7 +240,7 @@ function stubExcerpt(status: number) {
   })) as unknown as typeof fetch;
 }
 
-describe("all 32 tools return schema-valid structuredContent (R1 #7)", () => {
+describe("all 27 tools return schema-valid structuredContent (R1 #7)", () => {
   it("the fixture table covers exactly the tools/list surface", async () => {
     const { tools } = await (await connect()).listTools();
     expect(Object.keys(FIXTURES).sort()).toEqual(tools.map((t) => t.name).sort());
@@ -341,60 +330,6 @@ describe("get_insider_trades: partial dollar totals are labelled (R1 #5)", () =>
     const r = await call("get_insider_trades", { ticker: "AAPL", executive_cik: "1" });
     expect(text(r)).not.toMatch(/discretionary/i);
     expect(text(r)).toContain("Open-market or private sale");
-  });
-});
-
-describe("sec_get_filing_document: a confirmed plan denial is not laundered into success (R1 #6)", () => {
-  const denied = () => new KoApiError("meigu.io API error (403): Access forbidden (check your plan): Source filing documents require Pro.", 403, "PLAN_REQUIRED", null);
-  const args = FIXTURES.sec_get_filing_document.args;
-
-  const cases: Array<{ name: string; share: "denied" | "ok" | "5xx" | "timeout"; excerpt: number | "timeout" | "network"; expect: "plan" | "success" | "failure" }> = [
-    { name: "share PLAN_REQUIRED + excerpt 502", share: "denied", excerpt: 502, expect: "plan" },
-    { name: "share PLAN_REQUIRED + excerpt timeout", share: "denied", excerpt: "timeout", expect: "plan" },
-    { name: "share PLAN_REQUIRED + excerpt network error", share: "denied", excerpt: "network", expect: "plan" },
-    { name: "share PLAN_REQUIRED + excerpt 403", share: "denied", excerpt: 403, expect: "plan" },
-    { name: "share PLAN_REQUIRED + excerpt 200 (usable excerpt)", share: "denied", excerpt: 200, expect: "success" },
-    { name: "share 5xx + excerpt 403 (denial confirmed by the other leg)", share: "5xx", excerpt: 403, expect: "plan" },
-    { name: "share timeout + excerpt 502 (nothing usable, no denial)", share: "timeout", excerpt: 502, expect: "failure" },
-    { name: "share ok + excerpt 403 (signed link is usable)", share: "ok", excerpt: 403, expect: "success" },
-    { name: "share ok + excerpt 200", share: "ok", excerpt: 200, expect: "success" },
-  ];
-
-  for (const c of cases) {
-    it(c.name, async () => {
-      mock.mockImplementation(async () => {
-        if (c.share === "denied") throw denied();
-        if (c.share === "5xx") throw new KoApiError("meigu.io API error (502): Upstream error", 502, null, null);
-        if (c.share === "timeout") throw new KoTimeoutError(20000, "/share");
-        return { url: "https://api.meigu.io/signed", expires_at: "2026-09-27T00:00:00Z" } as never;
-      });
-      if (c.excerpt === "timeout") {
-        globalThis.fetch = (async () => { const e = new Error("t"); e.name = "TimeoutError"; throw e; }) as unknown as typeof fetch;
-      } else if (c.excerpt === "network") {
-        globalThis.fetch = (async () => { throw new Error("connection reset"); }) as unknown as typeof fetch;
-      } else {
-        stubExcerpt(c.excerpt);
-      }
-      const r = await call("sec_get_filing_document", args);
-      if (c.expect === "success") {
-        expect(r.isError, text(r)).toBeFalsy();
-        expect(r.structuredContent).toBeTypeOf("object");
-      } else if (c.expect === "plan") {
-        expect(r.isError).toBe(true);
-        expect(text(r)).toMatch(/Access limit \(PLAN_REQUIRED\)/);
-      } else {
-        expect(r.isError).toBe(true);
-        expect(text(r)).toMatch(/could not serve this filing document/);
-        expect(text(r)).not.toMatch(/PLAN_REQUIRED/);
-      }
-    });
-  }
-
-  it("include_excerpt=false with a PLAN_REQUIRED share is a plan error", async () => {
-    mock.mockImplementation(async () => { throw denied(); });
-    const r = await call("sec_get_filing_document", { ...args, include_excerpt: false });
-    expect(r.isError).toBe(true);
-    expect(text(r)).toMatch(/PLAN_REQUIRED/);
   });
 });
 

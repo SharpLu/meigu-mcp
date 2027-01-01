@@ -1,6 +1,6 @@
 # The golden contract gate
 
-> Counterpart of ko-api's 488-case gate, for the 32 MCP tools.
+> Counterpart of ko-api's 488-case gate, for the 27 MCP tools.
 > Code: `src/contract/` (harness + manifest + fixtures), `scripts/golden-gate.mjs` (blocking),
 > `scripts/golden-capture.mjs` (re-pin), `src/__tests__/contract/golden.test.ts` (offline half).
 
@@ -9,7 +9,7 @@
 Before this gate, the deploy workflow verified exactly two things after shipping:
 `/health` answers, and `tools/list` returns at least 24 names. Both are satisfied
 by a Worker that has forgotten how to render a single row. ko-api owns the JSON
-these 32 tools read; a renamed field upstream turns every table into a header
+these 27 tools read; a renamed field upstream turns every table into a header
 with no body, and nothing in this repo would have noticed. That is the shape of
 two mart freezes this org has already paid for (2026-06, 2026-07).
 
@@ -102,13 +102,13 @@ skeleton records which lines exist and in what order.
 
 | | |
 |---|---|
-| tools covered | 32 / 32 (`tools/list` returns 32; the deploy check asserts `>= 32`) |
-| fixture files | 32, one per tool, in `src/contract/golden/` |
-| replayed cases | 104 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases, + 2 for names on 2026-12-30: a Chinese name, and one that is not exact) |
+| tools covered | 27 / 27 (`tools/list` returns 27; the deploy check asserts `>= 27`) |
+| fixture files | 27, one per tool, in `src/contract/golden/` |
+| replayed cases | 90 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases, + 2 for names on 2026-12-30: a Chinese name, and one that is not exact; - 15 with the five closed tools on 2027-01-01; the sum before was 105, one more than written here) |
 | excluded cases | 2, each with a written reason (below) |
 | annotated known defects | 0 since 2026-12-30 (see §4) |
 | offline tests added | 37 (suite total 77 -> 114) |
-| plan-gated tools pinning a 403 rather than data | 5 (§6) |
+| plan-gated tools pinning a 403 rather than data | 0 since 2027-01-01 (§6) |
 | activation-gated tools pinning only a pending state | 0 since SE went live (5 from 2026-10-12); the 5 EU dataset tools pin SE rows; no pending answer since every market is live (§6b) |
 
 ## 4. Known defects: annotated, never pinned
@@ -187,27 +187,11 @@ property of the input. With `koFetch` bounded (internal#127) the call either
 answers 404 or raises this proxy's own named timeout, so the case is pinned
 again.
 
-## 6. The 5 plan-gated tools pin a GATE, not data
+## 6. No plan-gated tools
 
-`get_treasury_yields`, `get_fed_rates`, `get_economic_indicators` and
-`get_financial_stress` are blocked for free/demo callers by ko-api's
-`blockedPrefixes`, and `sec_get_filing_document` has both of its upstream legs
-on paid routes (flagged since 2026-09-26, when its plan refusal stopped hiding
-inside a success envelope). Their `normal` and `empty` fixtures therefore pin a
-**403 plan gate** and contain no data whatsoever.
-
-That is a real contract and worth pinning -- the day an unauthenticated caller
-stops getting a 403 there, a paid dataset is being given away and this gate says
-so -- but **it is not data coverage**, and their rendering path is completely
-untested here. The fixtures carry `planGated: true`, their `why` strings say
-`PLAN GATE, NOT DATA`, the gate prints the five names on every run, and
-`npm test` asserts all five are flagged and all five actually pin a 403. Nobody
-should be able to read these fixtures later and count them as tool coverage.
-
-Closing the gap needs a paid-tier API key. At capture time `.secrets/` was
-empty, `CLOUDFLARE_API_TOKEN` was unset and `wrangler whoami` reported not
-logged in, so the QA Pro key (`qa_mcp_test_f7a2b3e7`, in prod D1) could not be
-read.
+Five tools answered every caller with a 403 (four macro tools and `sec_get_filing_document`), so their fixtures pinned a
+refusal and never any data. They left the list on 2027-01-01. `PLAN_GATED_TOOLS` is empty and `npm test` keeps it so:
+open the route for everybody first, then list the tool and pin its data.
 
 ## 6b. The 5 EU dataset tools pin a live market
 
@@ -415,7 +399,6 @@ committed.
 
 ## 9. What this gate does not prove
 
-- **The data path of the 5 plan-gated tools** (§6). Needs a paid key.
 - **`resolveInstitution` by name** (§8).
 - **Latency, retries and circuit breaking.** `koFetch` is bounded at 20 s since
   internal#127, and the gate has a 90 s per-call ceiling so a hang cannot wedge
@@ -453,7 +436,7 @@ Before merging, after the API is live, use the normal `golden:capture -- --tool 
 workflow and run the full `golden:gate`. The bootstrap cannot replace that gate.
 Confirm a populated normal case and a successful filtered empty case against the published corpus before capture.
 Changes to those arguments must retain the intended case semantics.
-The deploy health guard requires at least 32 tools (`MIN_TOOLS`).
+The deploy health guard requires at least 27 tools (`MIN_TOOLS`).
 
 The transactions contract has `meta.identity = {ticker,cik,company_name,issuer_tickers}`,
 plus `meta.scope`, `meta.refreshed_at`, `meta.caveats`, window fields and `meta.provisional_from`, including empty windows.

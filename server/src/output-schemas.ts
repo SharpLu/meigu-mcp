@@ -530,49 +530,6 @@ export const FILING_INDEX_OUTPUT = {
   files: z.array(z.object({ name: Str, type: Str, size_bytes: Int, last_modified: Str })),
 };
 
-export const FILING_DOCUMENT_OUTPUT = {
-  cik: z.string(),
-  accession_no: z.string(),
-  file: Str,
-  link: z.object({
-    url: z.string(),
-    signed: z.boolean().describe("true = meigu.io-signed, expiring link a browser can open; false = the link does not open in a browser"),
-    expires_at: Str,
-  }),
-  excerpt: z.object({
-    status: z.enum(["ok", "unavailable", "not_requested"]),
-    text: Str,
-    chars_total: Int,
-    truncated: z.boolean().nullable(),
-  }),
-};
-
-export const TREASURY_YIELDS_OUTPUT = {
-  unit: z.literal("percent"),
-  rows: z.array(z.object({
-    date: Str, m1: Dec, m3: Dec, m6: Dec, y1: Dec, y2: Dec, y5: Dec, y10: Dec, y30: Dec,
-  })),
-};
-
-export const FED_RATES_OUTPUT = {
-  unit: z.literal("percent"),
-  rows: z.array(z.object({
-    date: Str, fed_funds_rate: Dec, sofr: Dec, prime_rate: Dec, treasury_3m: Dec, treasury_2y: Dec,
-    treasury_10y: Dec, treasury_30y: Dec,
-  })),
-};
-
-export const ECONOMIC_OUTPUT = {
-  category: z.string(),
-  rows: z.array(z.object({ date: Str, series_id: Str, series_name: Str, value: Dec, category: Str })),
-  paging: PAGING,
-};
-
-export const STRESS_OUTPUT = {
-  rows: z.array(z.object({ date: Str, series: Str, value: Dec })),
-  paging: PAGING,
-};
-
 export const CRYPTO_EXPOSURE_OUTPUT = {
   complex: z.object({ total_usd: Dec, qoq_change: Dec, products: Int }),
   products: z.array(z.object({

@@ -367,67 +367,6 @@
       "timeoutMs": 30000,
       "readParams": []
     },
-    "GET /api/v1/filings/:cik/:accession/share": {
-      "auth": "apiKeyPaid",
-      "cache": "private",
-      "pagination": null,
-      "timeoutMs": 30000,
-      "readParams": [
-        "file"
-      ]
-    },
-    "GET /api/v1/filings/:cik/:accession/file": {
-      "auth": "signedTokenOrApiKeyPaid",
-      "cache": "private",
-      "pagination": null,
-      "timeoutMs": 30000,
-      "readParams": [
-        "file",
-        "format"
-      ]
-    },
-    "GET /api/v1/treasury/yields": {
-      "auth": "apiKey",
-      "cache": "daily",
-      "pagination": null,
-      "timeoutMs": 20000,
-      "readParams": [
-        "days",
-        "from",
-        "to"
-      ]
-    },
-    "GET /api/v1/fed/rates": {
-      "auth": "apiKey",
-      "cache": "daily",
-      "pagination": null,
-      "timeoutMs": 20000,
-      "readParams": [
-        "days",
-        "series"
-      ]
-    },
-    "GET /api/v1/economic/indicators": {
-      "auth": "apiKey",
-      "cache": "daily",
-      "pagination": {
-        "style": "page",
-        "params": [
-          "page",
-          "per_page",
-          "limit"
-        ]
-      },
-      "timeoutMs": 20000,
-      "readParams": [
-        "category",
-        "days",
-        "limit",
-        "page",
-        "per_page",
-        "series_id"
-      ]
-    },
     "GET /api/v1/sec/ftd": {
       "auth": "apiKey",
       "cache": "daily",
@@ -446,26 +385,6 @@
         "page",
         "per_page",
         "ticker"
-      ]
-    },
-    "GET /api/v1/stress/ofr": {
-      "auth": "apiKey",
-      "cache": "daily",
-      "pagination": {
-        "style": "page",
-        "params": [
-          "page",
-          "per_page",
-          "limit"
-        ]
-      },
-      "timeoutMs": 20000,
-      "readParams": [
-        "days",
-        "limit",
-        "page",
-        "per_page",
-        "series_name"
       ]
     },
     "GET /api/v1/crypto/exposure-summary": {

@@ -159,8 +159,6 @@ describe("no rows", () => {
     ["list_institutions", { search: "berkshire" }],
     ["list_insider_traders", { search: "cook" }],
     ["get_congress_trades", {}],
-    ["get_economic_indicators", {}],
-    ["get_financial_stress", {}],
   ];
   it.each(LATE)("%s: a page past the end is not an empty answer", async (tool, args) => {
     mock.mockResolvedValue({ data: [], meta: { total_count: 108, per_page: 25 } } as never);

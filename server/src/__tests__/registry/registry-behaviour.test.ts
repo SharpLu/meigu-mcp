@@ -84,8 +84,8 @@ describe('registry gate (a): tool completeness', () => {
     ).toEqual(registered);
   });
 
-  it('declares 32 tools, the number the deploy health gate asserts', () => {
-    expect(TOOL_REGISTRY.length).toBe(32);
+  it('declares 27 tools, the number the deploy health gate asserts', () => {
+    expect(TOOL_REGISTRY.length).toBe(27);
   });
 
   it('tool names are unique', () => {

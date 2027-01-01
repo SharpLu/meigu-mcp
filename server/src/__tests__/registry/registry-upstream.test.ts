@@ -74,8 +74,9 @@ describe('registry gate (c): every tool route exists upstream', () => {
     // adds four legs on four distinct /api/v1/gov-contracts paths: 38 / 34.
     // 38 -> 49 (2026-12-30): names are looked up, never guessed. /search twice for
     // institutions and eight times for tickers, and the member route for a full name.
-    expect(legs.length).toBe(49);
-    expect(new Set(legs.map((l) => `${l.method} ${l.path}`)).size).toBe(34);
+    // 49 -> 43, 34 -> 28 (2027-01-01): the five tools nobody could use left the list.
+    expect(legs.length).toBe(43);
+    expect(new Set(legs.map((l) => `${l.method} ${l.path}`)).size).toBe(28);
   });
 });
 
@@ -197,9 +198,8 @@ describe('registry gate (e): paginated routes get a row count', () => {
   });
 
   it('nothing is excused: every tool on a paginated route sends a row count', () => {
-    // internal#126. The three days-window macro tools that used to be excused
-    // here (get_ftd_data, get_economic_indicators, get_financial_stress) now
-    // send page + per_page. An empty table means the gate above is enforcing the
+    // internal#126. get_ftd_data, which used to be excused here, now
+    // sends page + per_page. An empty table means the gate above is enforcing the
     // rule with no carve-outs, which is the only state worth having.
     expect(SILENT_TRUNCATIONS.map((s) => s.tool)).toEqual([]);
   });
@@ -238,17 +238,8 @@ describe('registry gate (f): declared plan matches what ko-api enforces', () => 
     ).toEqual([]);
   });
 
-  it('exactly 5 tools are paid: 4 blocked on free/demo + 1 paid-auth', () => {
-    const paid = TOOL_REGISTRY.filter((t) => t.plan === 'paid').map((t) => t.tool);
-    expect(paid.length).toBe(5);
-    const byPrefix = TOOL_REGISTRY.filter((t) =>
-      t.upstreamRoutes.some((l) => blocked.some((p) => l.path.startsWith(p))));
-    expect(byPrefix.map((t) => t.tool).sort()).toEqual(
-      ['get_economic_indicators', 'get_fed_rates', 'get_financial_stress', 'get_treasury_yields'],
-    );
-    const byAuth = TOOL_REGISTRY.filter((t) =>
-      t.upstreamRoutes.some((l) => PAID_AUTH_MODES.includes(route(l.method, l.path)?.auth ?? '')));
-    expect(byAuth.map((t) => t.tool)).toEqual(['sec_get_filing_document']);
+  it('no listed tool needs a plan: each one answers a caller without a key', () => {
+    expect(TOOL_REGISTRY.filter((t) => derivePlan(t).plan === 'paid' || t.plan === 'paid').map((t) => t.tool)).toEqual([]);
   });
 
   it('get_ftd_data is NOT gated, despite living under /api/v1/sec', () => {
@@ -258,16 +249,15 @@ describe('registry gate (f): declared plan matches what ko-api enforces', () => 
     expect(blocked.some((p) => '/api/v1/sec/ftd'.startsWith(p))).toBe(false);
   });
 
-  it('upstream auth modes across the tool surface: the three the audit measured + the public EU status route', () => {
+  it('upstream auth modes across the tool surface: a key or none, and the public EU status route', () => {
     const counts: Record<string, number> = {};
     for (const leg of TOOL_REGISTRY.flatMap((t) => t.upstreamRoutes)) {
       const auth = route(leg.method, leg.path)?.auth ?? 'MISSING';
       counts[auth] = (counts[auth] ?? 0) + 1;
     }
     expect(counts.MISSING ?? 0).toBe(0);
-    expect(counts.apiKeyPaid).toBe(1);
-    expect(counts.signedTokenOrApiKeyPaid).toBe(1);
-    expect(counts.apiKey).toBe(46);
+    for (const mode of PAID_AUTH_MODES) expect(counts[mode] ?? 0, mode).toBe(0);
+    expect(counts.apiKey).toBe(42);
     // GET /api/v1/eu/markets: configuration-only status, no key needed (2026-10-12).
     expect(counts.public).toBe(1);
   });

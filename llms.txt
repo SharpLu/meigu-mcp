@@ -23,7 +23,7 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - Codex CLI: codex mcp add meigu-data --url https://mcp.meigu.io/mcp
 - Former server name: ko-sec-data. Existing configs keep working; the name is a label in the client's own config
 
-## MCP tools (32)
+## MCP tools (27)
 
 - get_gov_contracts(ticker, period, fiscal_year, from, to, agency, sub_agency, include, award_id, sort, page, limit): issuer obligations or attributed award actions
 - search_gov_contracts(view, ticker, agency, sub_agency, period, fiscal_year, from, to, recipient, naics, award_type, min_amount, sort_actions, sort_companies, page, limit): actions or companies
@@ -45,12 +45,7 @@ Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "messa
 - get_crypto_holder(institution): one institution's crypto exposure
 - sec_list_filings(cik, form_type, from, to, limit): SEC's list of a filer's recent filings (the latest 1,000 or so, or the last year if that is more; not the whole history); the answer names the oldest date on it when nothing matched
 - sec_get_filing_index(cik, accession_no): files inside a filing
-- sec_get_filing_document(cik, accession_no, file, include_excerpt): document + signed link [not open at present: returns an access-limit error]
 - get_ftd_data(ticker, days, page, limit): SEC fails-to-deliver balances (outstanding per settlement date; never sum across dates; not evidence of naked shorting)
-- get_treasury_yields(days) [not open at present]
-- get_fed_rates(days) [not open at present]
-- get_economic_indicators(category, days) [not open at present]
-- get_financial_stress(days) [not open at present]
 - get_eu_markets(): status per European market (se, nl, dk, uk) and dataset -- live / pending (not activated yet) / not offered
 - get_eu_insider_dealings(country, issuer, page, limit): PDMR (MAR art. 19) transaction lines, newest first, per-row source credit; transaction.price_kind: exercise = an exercise/strike/option price (UK), not a market price; reported = as stated; null = unknown
 - get_eu_major_holdings(country, issuer, page, limit): voting-rights notifications (votes % incl. instruments, shares %)

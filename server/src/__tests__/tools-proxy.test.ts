@@ -59,9 +59,9 @@ const EXPECTED_TOOLS = [
   "get_insider_trades", "list_insider_traders",
   "get_congress_trades", "get_congress_member",
   "search", "get_form144_notices",
-  "sec_list_filings", "sec_get_filing_index", "sec_get_filing_document",
+  "sec_list_filings", "sec_get_filing_index",
   "get_stock_financials",
-  "get_treasury_yields", "get_fed_rates", "get_economic_indicators", "get_ftd_data", "get_financial_stress",
+  "get_ftd_data",
   "get_crypto_exposure", "get_crypto_holders", "get_crypto_holder",
   "get_eu_markets", "get_eu_insider_dealings", "get_eu_major_holdings", "get_eu_short_positions",
   "get_eu_annual_reports", "get_eu_issuer",
@@ -73,8 +73,8 @@ describe("tool coverage gate", () => {
     expect(registered).toEqual([...EXPECTED_TOOLS].sort());
   });
 
-  it("registers 32 tools (21 base + 3 crypto + 6 EU + 2 government contracts)", () => {
-    expect(registerAll().size).toBe(32);
+  it("registers 27 tools (16 base + 3 crypto + 6 EU + 2 government contracts)", () => {
+    expect(registerAll().size).toBe(27);
   });
 });
 

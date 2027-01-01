@@ -1,6 +1,6 @@
 # meigu.io Financial Data — MCP Server
 
-**Real SEC, 13F, insider, congress & macro data your AI agent can cite.**
+**Real SEC, 13F, insider, congress & European data your AI agent can cite.**
 One command to plug clean, citable US financial data into Claude, Cursor, or ChatGPT.
 
 ```bash
@@ -17,7 +17,7 @@ Most "financial data" tools hand an LLM a blob of numbers with no provenance. me
 
 - **88M+ institutional holdings rows**, 13F data 2013 → today
 - **Insider trades** (Form 4), **congressional trades**, **spot Bitcoin-ETF ownership**
-- **Company financials** (incl. cash, capex, free cash flow, buybacks, dividends), **macro series** (Treasury, Fed, BLS, OFR; not open at present)
+- **Company financials** (incl. cash, capex, free cash flow, buybacks, dividends)
 - **EDGAR source documents** — list the filings and files an answer came from (the documents themselves are not open at present)
 
 ## Example prompts
@@ -35,7 +35,7 @@ Once connected, just ask your assistant:
 
 > Live sample: institutions currently hold **$28B+** in US spot Bitcoin ETFs — BlackRock's IBIT alone is held by 1,400+ filers.
 
-## Tools (32)
+## Tools (27)
 
 **Institutions / 13F** — `get_institution_holdings`, `list_institutions`, `get_stock_holders`, `get_stock_activity`
 **Stocks** — `get_stock_profile`, `get_stock_price`, `get_stock_financials`, `search`
@@ -43,15 +43,14 @@ Once connected, just ask your assistant:
 **Congress** — `get_congress_trades`, `get_congress_member`
 **Government contracts** — `get_gov_contracts`, `search_gov_contracts`
 **Crypto** — `get_crypto_exposure`, `get_crypto_holders`, `get_crypto_holder`
-**Macro** — `get_treasury_yields`, `get_fed_rates`, `get_economic_indicators`, `get_financial_stress`
 **Short data** — `get_ftd_data`
-**SEC filings (EDGAR)** — `sec_list_filings`, `sec_get_filing_index`, `sec_get_filing_document`
+**SEC filings (EDGAR)** — `sec_list_filings`, `sec_get_filing_index`
 **Europe (SE, NL, DK, UK)** — `get_eu_markets`, `get_eu_insider_dealings`, `get_eu_major_holdings`, `get_eu_short_positions`, `get_eu_annual_reports`, `get_eu_issuer`
 
 ### Output contract
 
 - Every tool advertises `annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true }`.
-- All 32 tools declare an `outputSchema` and return `structuredContent` next to the Markdown on every
+- All 27 tools declare an `outputSchema` and return `structuredContent` next to the Markdown on every
   successful answer (empty ones included): exact integers / decimal strings (the Markdown rounds `57,727` to nothing, the
   structured twin never rounds), the grain of every row, paging, and the access limits applied.
 - Grain is always stated: insider rows are per insider per day (code P/S -- open market or private -- split from all
@@ -98,7 +97,7 @@ A key's count resets at 00:00 UTC; MCP and REST share it.
 - Tool and REST reference: [llms.txt](../llms.txt)
 - MCP endpoint: https://mcp.meigu.io/mcp
 
-Data sourced from SEC EDGAR, US Treasury, Federal Reserve, BLS, and OFR.
+Data sourced from SEC EDGAR, the House and Senate disclosure offices, USAspending and the European registers.
 
 ### Government contracts
 

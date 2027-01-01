@@ -40,7 +40,7 @@ describe('ko-api pin integrity', () => {
     // 3 declaration files (routes, api-auth, entitlements catalog) + 1 param
     // helper (pagination.ts: pageSizeParam) + gov-contracts/params.ts + 21 route
     // files (eu.ts since 2026-10-12, gov-contracts.ts with the USAspending tools)
-    expect(shas.length).toBe(26);
+    expect(shas.length).toBe(22);
     expect(UPSTREAM_PIN.files).toHaveProperty('src/lib/gov-contracts/params.ts');
     expect(shas.every((s) => /^[0-9a-f]{40}$/.test(s))).toBe(true);
   });
@@ -61,7 +61,7 @@ describe('ko-api pin integrity', () => {
 
   it('pins every route the contract describes, and nothing outside the MCP surface', () => {
     const keys = Object.keys(UPSTREAM_CONTRACT.routes);
-    expect(keys.length).toBe(34);
+    expect(keys.length).toBe(28);
     expect(keys.every((k) => k.startsWith('GET /api/v1/'))).toBe(true);
     // Scalar only: the ko-api route inventory stays in the private repo.
     expect(UPSTREAM_CONTRACT.sourceRouteCount).toBe(196);
