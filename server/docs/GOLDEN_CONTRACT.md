@@ -104,7 +104,7 @@ skeleton records which lines exist and in what order.
 |---|---|
 | tools covered | 27 / 27 (`tools/list` returns 27; the deploy check asserts `>= 27`) |
 | fixture files | 27, one per tool, in `src/contract/golden/` |
-| replayed cases | 90 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases, + 2 for names on 2026-12-30: a Chinese name, and one that is not exact; - 14 with the five closed tools on 2027-01-01) |
+| replayed cases | 90 (76 + 18 for the six EU tools on 2026-10-12, + 5 `pending` cases when SE went live, - 5 when UK and DK were both live, + 8 offline government-contract bootstrap cases, + 2 for names on 2026-12-30: a Chinese name, and one that is not exact; - 15 with the five closed tools on 2027-01-01; the sum before was 105, one more than written here) |
 | excluded cases | 2, each with a written reason (below) |
 | annotated known defects | 0 since 2026-12-30 (see §4) |
 | offline tests added | 37 (suite total 77 -> 114) |
