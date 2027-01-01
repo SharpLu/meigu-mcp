@@ -31,7 +31,6 @@ import {
   parseUploadedVersionId,
   pickServingVersion,
   readVersionsList,
-  resolveGoldenContract,
   summarizeChecks,
   truncate,
 } from "../../scripts/lib/deploy-guard.mjs";
@@ -227,30 +226,24 @@ describe("post-deploy checks", () => {
   });
 });
 
-describe("golden contract (wave M1) degrades gracefully", () => {
-  it("is SKIPPED, not failed, when no runner exists yet", () => {
-    const resolved = resolveGoldenContract({ candidates: ["/nope.mjs"], exists: () => false });
-    expect(resolved.available).toBe(false);
-    const check = evaluateGolden(resolved, null);
-    expect(check.ok).toBe(true);
-    expect(check.skipped).toBe(true);
-    expect(check.examined).toBe(0);
-  });
+describe("golden contract after the deploy", () => {
+  const ran = (code, checked) => ({ code, output: `golden gate: 27 tools, 90 cases pinned, 2 excluded\nchecked ${checked}/90 cases\n` });
 
-  it("uses an explicit command override when one is provided", () => {
-    const resolved = resolveGoldenContract({ envCmd: "npm run golden", exists: () => true, candidates: ["/x.mjs"] });
-    expect(resolved).toMatchObject({ available: true, kind: "command", command: "npm run golden" });
+  it("PASS says how many cases were compared, not how many are pinned", () => {
+    expect(evaluateGolden(ran(0, 88))).toMatchObject({ ok: true, skipped: false, examined: 88 });
   });
-
-  it("prefers the first existing candidate script and fails on a non-zero exit", () => {
-    const resolved = resolveGoldenContract({ candidates: ["/a.mjs", "/b.mjs"], exists: (p) => p === "/b.mjs" });
-    expect(resolved).toMatchObject({ available: true, kind: "script", command: "/b.mjs" });
-    expect(evaluateGolden(resolved, { code: 1, examined: 488, detail: "exit 1" })).toMatchObject({
-      ok: false,
-      skipped: false,
-      examined: 488,
-    });
-    expect(evaluateGolden(resolved, { code: 0, examined: 488 }).ok).toBe(true);
+  it("a moved contract fails", () => {
+    expect(evaluateGolden(ran(1, 90))).toMatchObject({ ok: false, skipped: false, examined: 90 });
+  });
+  it("a run that compared nothing, or printed nothing, is not a pass", () => {
+    expect(evaluateGolden(ran(0, 0)).ok).toBe(false);
+    expect(evaluateGolden({ code: 0, output: "" }).ok).toBe(false);
+  });
+  it("cut short by ko-api's limit: SKIP with the number, neither a pass nor a reason to roll back", () => {
+    expect(evaluateGolden(ran(3, 40))).toMatchObject({ ok: true, skipped: true, examined: 40 });
+  });
+  it("not run: SKIP with the reason", () => {
+    expect(evaluateGolden(null, "because")).toMatchObject({ ok: true, skipped: true, examined: 0, detail: "because" });
   });
 });
 

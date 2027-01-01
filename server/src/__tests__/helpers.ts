@@ -33,7 +33,8 @@ export function makeFakeServer() {
     ) => {
       tools.set(name, {
         description: config.description ?? "",
-        schema: config.inputSchema ?? {},
+        // defineTool wraps the fields in a strict object; the tests look at the fields
+        schema: (config.inputSchema as { shape?: Record<string, unknown> } | undefined)?.shape ?? config.inputSchema ?? {},
         outputSchema: config.outputSchema,
         annotations: config.annotations,
         handler,

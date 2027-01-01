@@ -23,7 +23,7 @@
  *   22 checks failed and no rollback was possible         (page a human)
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -44,7 +44,6 @@ import {
   parseUploadedVersionId,
   pickServingVersion,
   readVersionsList,
-  resolveGoldenContract,
   summarizeChecks,
   truncate,
 } from "./lib/deploy-guard.mjs";
@@ -110,6 +109,8 @@ const WRANGLER = (process.env.DEPLOY_GUARD_WRANGLER || "npx wrangler").split(" "
 const ATTEMPTS = Number(process.env.DEPLOY_GUARD_ATTEMPTS || 3);
 const RETRY_DELAY_MS = Number(process.env.DEPLOY_GUARD_DELAY_MS || 5000);
 
+const GOLDEN = (process.env.DEPLOY_GUARD_GOLDEN || `${process.execPath} scripts/golden-gate.mjs`).split(" ");
+
 const wrangler = (args, opts = {}) =>
   run(WRANGLER[0], [...WRANGLER.slice(1), ...args], { env: NON_INTERACTIVE_ENV, ...opts });
 
@@ -140,7 +141,7 @@ const TOOLS_RPC = {
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
 };
 
-async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS, minTools = MIN_TOOLS }) {
+async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS, minTools = MIN_TOOLS, version = "", noGolden = "" }) {
   let checks = [];
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const health = await httpText(`${MCP_BASE}/health`);
@@ -161,29 +162,11 @@ async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS,
     }
   }
 
-  // Golden contract (wave M1). Absent -> SKIP, never a silent pass.
-  const resolved = resolveGoldenContract({
-    envCmd: process.env.MCP_GOLDEN_CONTRACT_CMD,
-    candidates: [
-      path.join(SERVER_DIR, "scripts", "golden-contract.mjs"),
-      path.join(SERVER_DIR, "scripts", "mcp-golden-contract.mjs"),
-    ],
-    exists: existsSync,
-  });
-  let goldenRun = null;
-  if (resolved.available) {
-    const res =
-      resolved.kind === "script"
-        ? await run(process.execPath, [resolved.command], { timeoutMs: 300_000 })
-        : await run("bash", ["-c", resolved.command], { timeoutMs: 300_000 });
-    const cases = res.output.match(/(\d+)\s+cases?/i);
-    goldenRun = {
-      code: res.code,
-      examined: cases ? Number(cases[1]) : 0,
-      detail: `exit ${res.code}${res.timedOut ? " (TIMED OUT)" : ""}`,
-    };
-  }
-  checks.push(evaluateGolden(resolved, goldenRun));
+  // The pinned calls, against this very version. Not asked when the Worker is already known to be broken.
+  const why = noGolden || (checks.some((c) => !c.ok) ? "not run: a check before it failed" : "")
+    || (version ? "" : "not run: no version id of this deploy");
+  checks.push(why ? evaluateGolden(null, why) : evaluateGolden(
+    await run(GOLDEN[0], [...GOLDEN.slice(1), "--live", MCP_BASE, "--version", version], { timeoutMs: 300_000 })));
 
   const summary = summarizeChecks(checks);
   for (const line of summary.lines) log(`[${label}] ${line}`);
@@ -300,7 +283,7 @@ async function cmdVerify() {
   const deployed = arg("deployed");
   const previous = arg("previous");
 
-  const { summary } = await runChecks({ label: "verify" });
+  const { summary } = await runChecks({ label: "verify", version: deployed });
   if (summary.ok) {
     log("post-deploy checks passed; no rollback needed");
     setOutput("outcome", "success");
@@ -340,6 +323,7 @@ async function cmdVerify() {
   const after = await runChecks({
     label: "verify-rollback", attempts: ATTEMPTS + 1, delayMs: RETRY_DELAY_MS,
     minTools: Math.min(prevTools, MIN_TOOLS),
+    noGolden: "not run: the pinned cases are those of the version that was taken back",
   });
   const rolledBackOk = rb.code === 0 && after.summary.ok;
 

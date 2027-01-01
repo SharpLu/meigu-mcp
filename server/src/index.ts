@@ -107,6 +107,7 @@ export default {
       for (const [k, v] of Object.entries(CORS_HEADERS)) {
         headers.set(k, v);
       }
+      if (env.CF_VERSION_METADATA?.id) headers.set("X-Meigu-Mcp-Version", env.CF_VERSION_METADATA.id);
       // Warn (don't break) when the key arrived via URL query: keys in URLs leak
       // into history / Referer / proxy + edge logs. Clients should use a header.
       if (keyTransport(req) === "query") {

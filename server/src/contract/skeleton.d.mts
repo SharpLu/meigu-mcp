@@ -84,13 +84,15 @@ export function callTool(
   base: string,
   tool: string,
   args: unknown,
-  opts?: { fetchImpl?: typeof fetch; timeoutMs?: number },
-): Promise<{ ok: true; status: number; body: unknown } | { ok: false; err: string }>;
+  opts?: { fetchImpl?: typeof fetch; timeoutMs?: number; version?: string },
+): Promise<{ ok: true; status: number; body: unknown } | { ok: false; stale?: boolean; err: string }>;
 export function firstText(rpc: unknown): string;
 export function isRateLimited(rpc: unknown): boolean;
 /** Hard cap on 429 backoff retries per gate run. */
 export const MAX_RATE_LIMIT_RETRIES: 3;
 export function runGoldenGate(
   fixtures: GoldenFixture[],
-  opts: { base: string; fetchImpl?: typeof fetch; rateLimitBackoffMs?: number; sleep?: (ms: number) => Promise<void> },
+  opts: { base: string; fetchImpl?: typeof fetch; rateLimitBackoffMs?: number; sleep?: (ms: number) => Promise<void>;
+    /** The deployed version every answer has to name; without it `base` must be loopback. */
+    version?: string; staleWaits?: number; staleBackoffMs?: number },
 ): Promise<GateResult>;

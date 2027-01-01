@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import type { z, ZodRawShape } from "zod";
+import { z, type ZodRawShape } from "zod";
 
 /**
  * Every meigu.io tool only READS public SEC / market data from api.meigu.io: it never
@@ -29,6 +29,21 @@ export interface ToolExtras {
 }
 
 /**
+ * The input schema that refuses an argument the tool does not have. A plain zod object DROPS it: a misspelt filter
+ * (`tickers` for `ticker`) then came back as an unfiltered answer that looks like the filtered one.
+ * A tool without inputs stays as it is: nothing can be filtered wrongly, and some clients send such a tool a dummy argument.
+ */
+export function inputsOf<Args extends ZodRawShape>(name: string, shape: Args) {
+  const known = Object.keys(shape);
+  if (!known.length) return shape;
+  return z.strictObject(shape, {
+    error: (issue) => (issue.code === "unrecognized_keys"
+      ? `unknown argument ${(issue.keys as string[]).map((k) => `"${k}"`).join(", ")}; nothing was searched. ${name} takes: ${known.join(", ")}`
+      : undefined),
+  });
+}
+
+/**
  * `server.tool(name, description, inputSchema, handler)` with the annotations
  * (and, where the tool has one, the outputSchema) that `server.tool` cannot
  * carry. Same positional shape on purpose: the call sites read as before.
@@ -50,7 +65,7 @@ export function defineTool<Args extends ZodRawShape>(
     {
       title: extras.title,
       description,
-      inputSchema,
+      inputSchema: inputsOf(name, inputSchema),
       outputSchema: extras.outputSchema,
       annotations: KO_TOOL_ANNOTATIONS,
     },
