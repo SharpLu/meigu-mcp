@@ -86,9 +86,10 @@ jobs:
         run: node scripts/deploy-guard.mjs deploy --version-id ${{ steps.upload.outputs.version_id }}
 
       # -----------------------------------------------------------------------
-      # Health + tools/list >= 27. Post-deploy golden is not wired yet (reported
-      # SKIPPED, never silently passed); the blocking golden gate runs
-      # pre-deploy on the local build (step above). On failure this step rolls
+      # Health, tools/list >= 27, then the pinned calls of the golden gate once
+      # more, now against the version just deployed: only answers that name it
+      # (X-Meigu-Mcp-Version) are compared. ko-api's rate limit makes that check
+      # SKIP with the number compared, never PASS. On failure this step rolls
       # back to the pre-upload version, RE-RUNS the same checks against the
       # rolled-back Worker, posts the detail to Discord #deploys and exits
       # non-zero (20 rolled back and healthy / 21 rollback not healthy / 22 no

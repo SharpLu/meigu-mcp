@@ -78,6 +78,11 @@ if (argv[0] === "deployments" && argv[1] === "status") {
 `,
   );
 
+  // Stands in for golden-gate.mjs: says what it was asked, answers what the test wants.
+  writeFileSync(path.join(dir, "fake-golden.mjs"),
+    `const n = process.env.FAKE_GOLDEN_CHECKED ?? "90"; console.log("golden argv " + process.argv.slice(2).join(" "));
+console.log("golden gate: 27 tools, 90 cases pinned"); console.log("checked " + n + "/90 cases"); process.exit(Number(process.env.FAKE_GOLDEN_EXIT ?? 0));`);
+
   http = createServer((req, res) => {
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
@@ -112,6 +117,7 @@ function runGuard(args, extraEnv = {}) {
         ...process.env,
         MCP_BASE: baseUrl,
         DEPLOY_GUARD_WRANGLER: `${process.execPath} ${path.join(dir, "fake-wrangler.mjs")}`,
+        DEPLOY_GUARD_GOLDEN: `${process.execPath} ${path.join(dir, "fake-golden.mjs")}`,
         DEPLOY_GUARD_ATTEMPTS: "2",
         DEPLOY_GUARD_DELAY_MS: "10",
         GITHUB_OUTPUT: outFile,
@@ -160,7 +166,28 @@ describe("deploy guard rehearsal", () => {
     expect(res.code).toBe(0);
     expect(rollbackCalls()).toHaveLength(0);
     expect(res.outputs).toContain("outcome=success");
-    expect(res.out).toContain("gate counts: total=3 passed=2 failed=0 skipped=1");
+    expect(res.out).toContain(`golden argv --live ${baseUrl} --version ${NEW}`);
+    expect(res.out).toMatch(/PASS golden_contract: .*\(examined=90\)/);
+    expect(res.out).toContain("gate counts: total=3 passed=3 failed=0 skipped=0");
+  });
+
+  it("a contract that moved on the deployed version rolls back; the old version is not held to the new cases", async () => {
+    setToolCount(27);
+    writeFileSync(rollbackLog, "");
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV], { FAKE_GOLDEN_EXIT: "1" });
+    expect(rollbackCalls()).toHaveLength(1);
+    expect(res.code).toBe(20);
+    expect(res.outputs).toContain("failed_check=golden_contract");
+    expect(res.out).toContain("[verify-rollback] SKIP golden_contract: not run: the pinned cases are those of the version that was taken back");
+  });
+
+  it("ko-api's rate limit during that check: SKIP with what was compared, no rollback", async () => {
+    setToolCount(27);
+    writeFileSync(rollbackLog, "");
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV], { FAKE_GOLDEN_EXIT: "3", FAKE_GOLDEN_CHECKED: "40" });
+    expect(res.code).toBe(0);
+    expect(rollbackCalls()).toHaveLength(0);
+    expect(res.out).toMatch(/SKIP golden_contract: 40 of 90 .*\(examined=40\)/);
   });
 
   it("rolls back exactly once, with the pinned argv, when tools/list drops below 27", async () => {
