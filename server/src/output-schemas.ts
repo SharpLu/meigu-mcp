@@ -442,9 +442,13 @@ export const STOCK_PRICE_OUTPUT = {
   rows_returned: z.number().int(),
   latest: z.object({ date: Str, close: Dec }).nullable(),
   period_start: z.object({ date: Str, close: Dec }).nullable(),
-  total_return_pct: Dec.describe("(latest close - period-start close) / period-start close x 100, from the returned rows; prices only, dividends are not in it"),
+  total_return_pct: Dec.describe("(latest close - period-start close) / period-start close x 100, from the returned rows; prices only, dividends are not in it; null when basis_breaks is not empty"),
   period_high_close: Dec,
   period_low_close: Dec,
+  basis_breaks: z.array(z.object({
+    date: z.string(), prev_date: Str,
+    split_factor: z.number().nullable().describe("New shares per old share (3 = 3-for-1, 0.1 = 1-for-10); null = a jump nobody has confirmed as a split yet"),
+  })).nullable().describe("Days where the stored prices change footing (a split not applied to older prices): compute nothing across them. null = not checked, which is not the same as none"),
   rows: z.array(OHLCV).describe("The rows rendered: the full series (series=true, up to limit) or the latest 10"),
   plan_limit: PLAN_LIMIT,
 };

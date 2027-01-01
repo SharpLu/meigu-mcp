@@ -24,7 +24,7 @@ import { registerInsiderTools } from "../tools/insiders.js";
 import { registerInstitutionTools } from "../tools/institutions.js";
 import { registerMacroTools } from "../tools/macro.js";
 import { registerSearchTool } from "../tools/search.js";
-import { registerStockTools } from "../tools/stocks.js";
+import { registerStockTools, splitWords } from "../tools/stocks.js";
 
 const mock = vi.mocked(koFetch);
 const config = { baseUrl: "https://api.meigu.io", apiKey: "" };
@@ -144,15 +144,45 @@ describe("no rows", () => {
     expect(r.text).not.toContain("Earlier data exists");
   });
 
-  it("a price says where it comes from, for which days, and that dividends are not in it", async () => {
-    const day = (date: string, close: number) => ({ date, open: close, high: close, low: close, close, volume: 5 });
+  const day = (date: string, close: number) => ({ date, open: close, high: close, low: close, close, volume: 5 });
+  const priced = async (meta: unknown) => {
     mock.mockImplementation((async (_c: unknown, _p: string, _q: unknown, o?: { envelope?: boolean }) =>
-      o?.envelope ? { data: [day("2026-12-31", 110), day("2026-01-02", 100)], meta: {} } : []) as never);
+      o?.envelope ? { data: [day("2026-12-31", 147.95), day("2026-12-04", 141.44), day("2026-12-03", 472.5), day("2026-01-02", 370)], meta } : []) as never);
     const r = await call("get_stock_price", { ticker: "NVDA" });
-    expect(r.text).toMatch(/Source: Yahoo Finance.*2026-01-02 to 2026-12-31.*splits.*dividends are not added back/);
-    expect(r.text).toContain("| **Price Change** (no dividends) | +10.00% |");
-    expect(r.text).not.toContain("Total Return");
+    return { text: r.text, s: r.sc };
+  };
+
+  it("a price says where it comes from, for which days, and that dividends are not in it", async () => {
+    const { text, s } = await priced({ basis_breaks: [] });
+    expect(text).toMatch(/Source: Yahoo Finance.*2026-01-02 to 2026-12-31.*dividends are not added back/);
+    expect(text).toContain("| **Price Change** (no dividends) | -60.01% |");
+    expect(text).not.toContain("Total Return");
+    expect(text).not.toMatch(/Not checked|cannot be compared/);
+    expect(s).toMatchObject({ basis_breaks: [], period_high_close: "472.5" });
   });
+
+  it("a split the stored prices do not carry yet: no change, high or low, and why (SITM 2026-12-04)", async () => {
+    const { text, s } = await priced({ basis_breaks: [{ date: "2026-12-04", prev_date: "2026-12-03", price_ratio: 0.299337, split_factor: 3, reason: "finra" }] });
+    expect(text).not.toContain("60.01");
+    expect(text).toContain("2026-12-04: a 3-for-1 split; prices before that day are not converted for it");
+    expect(text.match(/not computed \(see below\)/g)).toHaveLength(3);
+    expect(s).toMatchObject({ total_return_pct: null, period_high_close: null, period_low_close: null, basis_breaks: [{ date: "2026-12-04", prev_date: "2026-12-03", split_factor: 3 }] });
+  });
+
+  it("a jump nobody has confirmed is not called a split (FULC 2026-12-16)", async () => {
+    const { text, s } = await priced({ basis_breaks: [{ date: "2026-12-16", prev_date: "2026-12-14", price_ratio: 2.75, split_factor: null, reason: "unconfirmed" }] });
+    expect(text).toContain("2026-12-16: a jump in price that may be a split; not confirmed yet");
+    expect(s).toMatchObject({ total_return_pct: null, basis_breaks: [{ split_factor: null }] });
+  });
+
+  it.each([[{ basis_breaks: null }], [{}]])("breaks not checked (%j) is said, never read as none", async (meta) => {
+    const { text, s } = await priced(meta);
+    expect(text).toContain("Not checked for unconverted splits");
+    expect(s.basis_breaks).toBeNull();
+  });
+
+  it.each([[3, "a 3-for-1 split"], [0.1, "a 1-for-10 reverse split"], [1.5, "a 3-for-2 split"], [0.066667, "a 1-for-15 reverse split"], [0.333333, "a 1-for-3 reverse split"]])(
+    "split factor %d reads %s", (f, words) => expect(splitWords(f)).toBe(words));
 
   it("a company the API has no statements for: missing coverage, still an error", async () => {
     mock.mockRejectedValue(new KoApiError("meigu.io API error (404): Not found: No financial data found for NVDA", 404, "NOT_FOUND", null));
