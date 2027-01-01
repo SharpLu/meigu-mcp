@@ -2,9 +2,9 @@
   "tool": "search_gov_contracts",
   "planGated": false,
   "activationGated": false,
-  "capturedAt": "2026-12-31",
+  "capturedAt": "2027-01-01",
   "provenance": {
-    "source": "http://127.0.0.1:51548",
+    "source": "http://127.0.0.1:64896",
     "mode": "build",
     "note": "Captured from the Worker built from this working tree, on loopback. Each case was probed twice and written only because the two probes agreed."
   },
@@ -114,6 +114,7 @@
           {
             "lines": [
               "H2 Government contracts — actions",
+              "TEXT NOT UP TO DATE: this data was last loaded on <DATE> and not since. Every total below leaves out what was reported after that day; do not read it as a full quarter.",
               "TEXT *Open window: action_date <DATE> to <DATE>. History outside this window is not open here.*",
               "TEXT Window: <DATE> to <DATE> (action date).",
               "TEXT Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about <VAL> days late.",
@@ -206,6 +207,7 @@
           {
             "lines": [
               "H2 Government contracts — actions",
+              "TEXT NOT UP TO DATE: this data was last loaded on <DATE> and not since. Every total below leaves out what was reported after that day; do not read it as a full quarter.",
               "TEXT *Open window: action_date <DATE> to <DATE>. History outside this window is not open here.*",
               "TEXT Window: <DATE> to <DATE> (action date).",
               "TEXT Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about <VAL> days late.",
