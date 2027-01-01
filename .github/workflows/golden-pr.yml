@@ -57,14 +57,3 @@ jobs:
       - name: Golden contract gate (local build, keyless)
         timeout-minutes: 6
         run: npm run golden:gate
-      - name: TEMPORARY, once - the same cases against what is live now
-        if: always()
-        run: |
-          cat > once.mjs <<'JS'
-          import { loadFixtures, runGoldenGate } from './src/contract/skeleton.mjs';
-          const fx = await loadFixtures('src/contract/golden');
-          const t = Date.now();
-          const r = await runGoldenGate(fx, { base: 'http://127.0.0.1:1', fetchImpl: (u, i) => fetch(u.replace('http://127.0.0.1:1', 'https://mcp.meigu.io'), i) });
-          console.log(JSON.stringify(r, null, 1), (Date.now() - t) / 1000 + ' s');
-          JS
-          node once.mjs
