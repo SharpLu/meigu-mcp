@@ -279,42 +279,23 @@ export function evaluateTools(status, body, min = MIN_TOOLS) {
 }
 
 /**
- * Golden contract check (wave M1). Degrades gracefully: if no runner is
- * present yet the check is SKIPPED, never silently "passed" -- a gate that
- * examined nothing is not a pass, and the summary reports it as skipped so the
- * absence is visible in the log rather than inferred from a green tick.
- *
- * @param {{envCmd?: string|undefined, candidates?: string[], exists?: (p: string) => boolean}} opts
+ * The pinned calls against the version that now serves (`golden-gate.mjs --live`). `run` null = it was not run, and
+ * `why` says so: SKIP. Exit 3 = nothing moved but ko-api's limit left cases unanswered: SKIP with the number that was
+ * compared, never a PASS, never a rollback. A run that compared nothing is not a pass.
+ * @param {{code: number, output: string, timedOut?: boolean}|null} run @param {string} [why]
  */
-export function resolveGoldenContract(opts = {}) {
-  const envCmd = (opts.envCmd || "").trim();
-  if (envCmd) return { available: true, kind: "command", command: envCmd };
-  const exists = opts.exists || (() => false);
-  for (const candidate of opts.candidates || []) {
-    if (exists(candidate)) return { available: true, kind: "script", command: candidate };
-  }
-  return {
-    available: false,
-    kind: "none",
-    command: null,
-    reason: "no golden-contract runner found (wave M1 has not landed); check skipped",
-  };
-}
-
-/** @param {{available: boolean, reason?: string}} resolved @param {{code: number, examined?: number, detail?: string}|null} run */
-export function evaluateGolden(resolved, run) {
-  if (!resolved.available) {
-    return { name: "golden_contract", ok: true, skipped: true, examined: 0, detail: resolved.reason ?? "not available" };
-  }
-  if (!run) {
-    return { name: "golden_contract", ok: false, skipped: false, examined: 0, detail: "runner produced no result" };
-  }
+export function evaluateGolden(run, why = "") {
+  if (!run) return { name: "golden_contract", ok: true, skipped: true, examined: 0, detail: why };
+  const [, examined, pinned] = String(run.output).match(/checked (\d+)\/(\d+) cases/)?.map(Number) ?? [0, 0, 0];
+  const limited = run.code === 3;
   return {
     name: "golden_contract",
-    ok: run.code === 0,
-    skipped: false,
-    examined: typeof run.examined === "number" ? run.examined : 0,
-    detail: run.detail ?? `exit ${run.code}`,
+    ok: limited || (run.code === 0 && examined > 0),
+    skipped: limited,
+    examined,
+    detail: run.timedOut ? "TIMED OUT"
+      : limited ? `${examined} of ${pinned} cases compared and unchanged, the rest refused by ko-api's rate limit`
+        : `${examined} of ${pinned} cases compared, exit ${run.code}`,
   };
 }
 

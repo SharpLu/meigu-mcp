@@ -577,6 +577,34 @@ describe("gate runner (offline, injected fetch)", () => {
     expect(isRateLimited({ result: { content: [{ type: "text", text: "meigu.io API error (500): Upstream error" }] } })).toBe(false);
   });
 
+  describe("after a deploy: the public address, and only answers of the version named", () => {
+    const from = (...versions: Array<string | null>) => {
+      let i = 0;
+      const f = vi.fn(async () => {
+        const v = versions[Math.min(i++, versions.length - 1)];
+        return { status: 200, headers: new Headers(v ? { "X-Meigu-Mcp-Version": v } : {}), text: async () => JSON.stringify(good) };
+      });
+      return f as unknown as typeof fetch & { mock: { calls: unknown[] } };
+    };
+    const live = { base: "https://mcp.meigu.io", version: "new", sleep: noWait, staleWaits: 2 };
+
+    it("compares the answer of that version", async () => {
+      const r = await runGoldenGate(fx as never, { ...live, fetchImpl: from("new") });
+      expect(r).toMatchObject({ checked: 1, unreachable: [], failures: [] });
+    });
+    it("asks again while the old version still answers", async () => {
+      const f = from("old", null, "new");
+      const r = await runGoldenGate(fx as never, { ...live, fetchImpl: f });
+      expect(r.checked).toBe(1);
+      expect(f.mock.calls).toHaveLength(3);
+    });
+    it("an old version that keeps answering is never compared, however right it looks", async () => {
+      const r = await runGoldenGate(fx as never, { ...live, fetchImpl: from("old") });
+      expect(r.checked).toBe(0);
+      expect(r.unreachable[0].err).toContain("answered by old, not new");
+    });
+  });
+
   it("reports an unanswering worker as unreachable and never as intact", async () => {
     const throwing = (async () => { throw new Error("ECONNREFUSED"); }) as unknown as typeof fetch;
     const r = await runGoldenGate(fx as never, { base: "http://127.0.0.1:1", fetchImpl: throwing });

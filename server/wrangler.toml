@@ -22,6 +22,10 @@ routes = [
 [vars]
 MEIGU_API_URL = "https://api.meigu.io"
 
+# X-Meigu-Mcp-Version on every /mcp answer: the check after a deploy has to know which version answered.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 # Capture Worker logs (console + uncaught exceptions) so MCP-side errors are
 # observable in the Cloudflare dashboard. Full sampling — this Worker is low-QPS.
 [observability]
