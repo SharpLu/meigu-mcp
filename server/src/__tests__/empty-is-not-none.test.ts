@@ -144,6 +144,16 @@ describe("no rows", () => {
     expect(r.text).not.toContain("Earlier data exists");
   });
 
+  it("a price says where it comes from, for which days, and that dividends are not in it", async () => {
+    const day = (date: string, close: number) => ({ date, open: close, high: close, low: close, close, volume: 5 });
+    mock.mockImplementation((async (_c: unknown, _p: string, _q: unknown, o?: { envelope?: boolean }) =>
+      o?.envelope ? { data: [day("2026-12-31", 110), day("2026-01-02", 100)], meta: {} } : []) as never);
+    const r = await call("get_stock_price", { ticker: "NVDA" });
+    expect(r.text).toMatch(/Source: Yahoo Finance.*2026-01-02 to 2026-12-31.*splits.*dividends are not added back/);
+    expect(r.text).toContain("| **Price Change** (no dividends) | +10.00% |");
+    expect(r.text).not.toContain("Total Return");
+  });
+
   it("a company the API has no statements for: missing coverage, still an error", async () => {
     mock.mockRejectedValue(new KoApiError("meigu.io API error (404): Not found: No financial data found for NVDA", 404, "NOT_FOUND", null));
     const r = await call("get_stock_financials", { ticker: "NVDA" });

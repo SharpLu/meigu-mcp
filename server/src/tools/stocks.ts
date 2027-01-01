@@ -87,7 +87,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         `| **Sector** | ${s.sector || "N/A"} |`,
         `| **Industry** | ${s.industry || "N/A"} |`,
         `| **Market Cap** | ${fmtMoney(s.market_cap)} |`,
-        `| **Price** | $${s.current_price?.toFixed(2) ?? "N/A"}${priceDate ? ` (as of ${priceDate})` : ""} |`,
+        `| **Price** | $${s.current_price?.toFixed(2) ?? "N/A"}${priceDate ? ` (as of ${priceDate}, Yahoo Finance)` : ""} |`,
         `| **Previous Close** | $${s.previous_close?.toFixed(2) ?? "N/A"} |`,
         `| **52W High** | $${s.fifty_two_week_high?.toFixed(2) ?? "N/A"} |`,
         `| **52W Low** | $${s.fifty_two_week_low?.toFixed(2) ?? "N/A"} |`,
@@ -557,7 +557,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         return {
           content: [{ type: "text", text: `No daily price on file for ${t} in the last ${days} days. That is missing data; it does not say the stock is not traded.\n${securityLine(security)}` }],
           structuredContent: {
-            ticker: t, company: security.company, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
+            ticker: t, company: security.company, source: PRICE_SOURCE, price_basis: PRICE_BASIS, period, days_requested: days, rows_returned: 0, latest: null, period_start: null,
             total_return_pct: null, period_high_close: null, period_low_close: null, rows: [], plan_limit: planLimitOf(env.meta),
           },
         };
@@ -580,7 +580,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         `|--------|-------|`,
         `| **Latest** | $${latest.close.toFixed(2)} (${latest.date}) |`,
         `| **Period Start** | $${first.close.toFixed(2)} (${first.date}) |`,
-        `| **Total Return** | ${fmtPct(totalReturn)} |`,
+        `| **Price Change** (no dividends) | ${fmtPct(totalReturn)} |`,
         `| **Period High** | $${high.toFixed(2)} |`,
         `| **Period Low** | $${low.toFixed(2)} |`,
         `| **Data Points** | ${prices.length} |`,
@@ -594,6 +594,7 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
       for (const p of rows) {
         lines.push(`| ${p.date} | $${p.open?.toFixed(2) ?? "—"} | $${p.high?.toFixed(2) ?? "—"} | $${p.low?.toFixed(2) ?? "—"} | $${p.close.toFixed(2)} | ${fmtShares(p.volume)} |`);
       }
+      lines.push("", `Source: ${PRICE_SOURCE}, ${str(first.date)} to ${str(latest.date)} (${PRICE_BASIS}).`);
       const w = windowLine(env.meta);
       if (w) lines.push("", w);
       if (env.meta.softwall?.truncated) {
@@ -605,6 +606,8 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
         structuredContent: {
           ticker: t,
           company: security.company,
+          source: PRICE_SOURCE,
+          price_basis: PRICE_BASIS,
           period,
           days_requested: days,
           rows_returned: prices.length,
@@ -621,6 +624,10 @@ export function registerStockTools(server: McpServer, config: KoConfig) {
     { outputSchema: STOCK_PRICE_OUTPUT },
   );
 }
+
+/** Where a price comes from and what it is: an AI quoting it must be able to say so. */
+const PRICE_SOURCE = "Yahoo Finance, daily prices collected by meigu.io";
+const PRICE_BASIS = "adjusted for splits; dividends are not added back; a day's price is its close, not a live quote";
 
 // ---------------------------------------------------------------------------
 // Types
