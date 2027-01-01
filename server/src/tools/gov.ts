@@ -36,10 +36,16 @@ function table(headers: string[], rows: unknown[][]): string[] {
 function windowOf(m: KoMeta) {
   return GovWindow.parse({ start: m.window_start, end: m.window_end, clamped: m.window_clamped, date_basis: m.date_basis, period: m.period });
 }
+/** The window ends today; the data may not. Said first, with the date of the last load, once that is a week before the window's end. */
+function staleLine(m: KoMeta): string | null {
+  const loaded = typeof m.refreshed_at === 'string' ? m.refreshed_at.slice(0, 10) : null;
+  if (!loaded || !(Date.parse(String(m.window_end)) - Date.parse(loaded) > 7 * 86_400_000)) return null;
+  return `NOT UP TO DATE: this data was last loaded on ${loaded} and not since. Every total below leaves out what was reported after that day; do not read it as a full quarter.`;
+}
 function notes(m: KoMeta): string[] {
   // An existence probe outside a requested window does not prove earlier or paid history.
   const freeWindow = windowLine(m, false);
-  return [freeWindow, `Window: ${m.window_start} to ${m.window_end} (action date).`,
+  return [staleLine(m), freeWindow, `Window: ${m.window_start} to ${m.window_end} (action date).`,
     m.window_clamped ? 'The requested window was clamped to the open window.' : null,
     'Amounts are signed obligations, not payments. Recent months are provisional (*); partial months are marked ~. Defense reports about 90 days late.',
     'Automatic exact matches cover companies listed today, plus reviewed links with recorded evidence. Current parents are not historical ownership.',

@@ -165,7 +165,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_crypto_holder: Required at institution"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool get_crypto_holder: Invalid input: expected string, received undefined at institution"
             ],
             "tables": [],
             "verbatim": true

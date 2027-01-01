@@ -34,6 +34,15 @@ describe('government contracts SDK-validated tool contract', () => {
     expect(textSkeleton(text).tables).toHaveLength(4);
     expect(textSkeleton(text).lines.filter(l => l.startsWith('THEAD'))).toHaveLength(4);
   });
+  it('says first when the data stopped long before the window does, in both tools, and nothing when it is fresh', async () => {
+    const text = async (name: string, args: Record<string, unknown>) => ((await call(name, args)).content as Array<{ text: string }>).map(c => c.text).join('\n');
+    expect(await text('get_gov_contracts', { ticker: 'BA' })).not.toContain('NOT UP TO DATE');
+    const old = <T extends { meta: object }>(x: T): T => ({ ...x, meta: { ...x.meta, window_end: '2027-01-01', refreshed_at: '2026-11-10T16:34:35.000Z' } });
+    mock.mockImplementation(async (_c, path) => path === '/api/v1/gov-contracts' ? old(feed()) : old(summary()));
+    for (const t of [await text('get_gov_contracts', { ticker: 'BA' }), await text('search_gov_contracts', {})]) {
+      expect(t.split('\n')[1]).toMatch(/^NOT UP TO DATE: this data was last loaded on 2026-11-10 and not since\./);
+    }
+  });
   for (const empty of [false, true]) it(`award ${empty ? 'empty' : 'populated'} retains metadata without company totals`, async () => {
     mock.mockResolvedValue(transactions(empty, true));
     const r = await call('get_gov_contracts', { ticker: 'BA', award_id: 'CONT_AWD_X' });

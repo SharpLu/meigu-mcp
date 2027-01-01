@@ -210,7 +210,7 @@
         "blocks": [
           {
             "lines": [
-              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool list_insider_traders: Invalid enum value. Expected 'ceo' | 'executive' | 'all', received 'chairman' at role"
+              "ZOD MCP error -32602: Input validation error: Invalid arguments for tool list_insider_traders: Invalid option: expected one of \"ceo\"|\"executive\"|\"all\" at role"
             ],
             "tables": [],
             "verbatim": true
