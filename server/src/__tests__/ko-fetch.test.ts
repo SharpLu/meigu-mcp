@@ -96,6 +96,6 @@ describe("koFetch error pass-through (no raw upstream body leaked)", () => {
     fetchMock.mockResolvedValue(errJson(403, { error: { code: "SIGNIN_REQUIRED", message: "Sign in (free) to see more rows." } }));
     const err = await koFetch({ baseUrl: "https://api.meigu.io", apiKey: "" }, "/x").catch((e: Error) => e) as Error;
     expect(err.message).not.toContain("Sign in (free)");
-    expect(err.message).toContain("already has a key can send it (Authorization: Bearer <your key>)");
+    expect(err.message).toContain("A reader with a key can send it (Authorization: Bearer <your key>)");
   });
 });

@@ -114,7 +114,7 @@
               "THEAD Date | Insider (CIK) | Title | Lines | Code P Bought (sh / $) | Code S Sold (sh / $) | All Acquired (sh) | All Disposed (sh / $) | Owned After",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader with a key can send it (Authorization: Bearer <your key>) to page further; a free one is at <URL>*"
             ],
             "tables": [
               {
@@ -217,7 +217,7 @@
               "THEAD Date | Code | Meaning | Security | Deriv. | Acq/Disp | Shares | Price | Value | Owned After",
               "TBODY",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*"
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader with a key can send it (Authorization: Bearer <your key>) to page further; a free one is at <URL>*"
             ],
             "tables": [
               {

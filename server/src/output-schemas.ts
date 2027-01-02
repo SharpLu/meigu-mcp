@@ -33,7 +33,7 @@ export const PAGING = z
     total_count: Int.describe("Total rows matching the request, when meigu.io reported it"),
     has_more: z.boolean().nullable().describe("null = a full page came back and more MAY exist"),
     next_page: Int.describe("Next page THIS caller can open; null when there is none (or sign-in is required)"),
-    continuation: Str.describe("SIGNIN_REQUIRED = page>1 needs an API key (meigu.io has no page that creates one yet)"),
+    continuation: Str.describe("SIGNIN_REQUIRED = page>1 needs an API key (free at https://meigu.io/ai/mcp/)"),
     plan_row_cap: Int.describe("Row cap applied to this page, if any"),
     truncated_by_plan: z.boolean().describe("True when the plan's row cap withheld rows from this page"),
   })

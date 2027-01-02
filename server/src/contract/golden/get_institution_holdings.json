@@ -138,7 +138,7 @@
               "BLANK",
               "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader with a key can send it (Authorization: Bearer <your key>) to page further; a free one is at <URL>*",
               "BLANK",
               "H3 Sold out -- quarter <DATE>",
               "TEXT <VAL> positions in the previous <VAL> not in this one. Usually sold; a merger, a change of ticker, or an option or warrant that expired looks the same, and a <VAL> does not say which. Figures before count option lines too, so they can be calls or puts, not shares owned. Only <VAL> are listed, not the largest ones. The count can include notes and other securities: a row marked so says nothing about the common stock, which may still be held.*",
@@ -295,7 +295,7 @@
               "BLANK",
               "TEXT *† GOOG = issuer total of GOOGL <VAL> sh / <MONEY> + GOOG <VAL> sh / <MONEY>*",
               "BLANK",
-              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*",
+              "TEXT *Showing rows <VAL> of <VAL> (page cap without an API key: <VAL> rows). More rows exist, but access without an API key ends at page <VAL> <VAL> returns SIGNIN_REQUIRED. A reader with a key can send it (Authorization: Bearer <your key>) to page further; a free one is at <URL>*",
               "BLANK",
               "H3 Sold out",
               "TEXT Not listed for this manager family: a stock one of its filers dropped may still be held by another. Pass entity='filer' for the filer's own list. Do not say that nothing was sold out."
@@ -347,7 +347,7 @@
         "blocks": [
           {
             "lines": [
-              "TEXT meigu.io API error (403): Not open [SIGNIN_REQUIRED (continuation); parameter `page`] This is an access limit, not missing data: without an API key meigu.io serves only the first page of a list, <VAL> rows on most. A reader who already has a key can send it (Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet."
+              "TEXT meigu.io API error (403): Not open [SIGNIN_REQUIRED (continuation); parameter `page`] This is an access limit, not missing data: without an API key meigu.io serves only the first page of a list, <VAL> rows on most. A reader with a key can send it (Authorization: Bearer <your key>) to page further; a free one is at <URL>"
             ],
             "tables": []
           }
