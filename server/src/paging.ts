@@ -96,8 +96,8 @@ export function pagingLines(p: Paging): string[] {
     const cap = p.plan_row_cap !== null ? ` (page cap without an API key: ${p.plan_row_cap} rows)` : "";
     out.push(
       `\n*Showing ${range ?? `${p.returned} rows`}${cap}. More rows exist, but access without an API key ends at page 1: ` +
-      `page=${p.page + 1} returns SIGNIN_REQUIRED. A reader who already has a key can send it ` +
-      `(Authorization: Bearer <your key>) to page further; meigu.io has no page that creates one yet.*`,
+      `page=${p.page + 1} returns SIGNIN_REQUIRED. A reader with a key can send it ` +
+      `(Authorization: Bearer <your key>) to page further; a free one is at https://meigu.io/ai/mcp/.*`,
     );
     return out;
   }

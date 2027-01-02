@@ -195,7 +195,7 @@ meigu.io solves a different problem — the questions raw EDGAR can't answer:
 
 meigu.io is free: nothing is for sale, and there is no plan to buy. This is what the API and the MCP server serve today:
 
-| | Without a key | With a key you already have |
+| | Without a key | With a free key |
 |---|---|---|
 | Requests | 1,000 an hour per network address (REST); over MCP, callers whose AI service shares an address share it | 200 a day |
 | Rows in one answer | 25 on most lists, first page only | up to 500, with further pages |
@@ -208,7 +208,7 @@ meigu.io is free: nothing is for sale, and there is no plan to buy. This is what
 | Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |
 
 A request outside this returns an error with the code `PLAN_REQUIRED` or `SIGNIN_REQUIRED`: the data is withheld, not missing.
-Signing up on meigu.io is free, but the site has no page that creates an API key yet, so an account does not change this table.
+A key is free: sign up and make one at https://meigu.io/ai/mcp/.
 A key's count resets at 00:00 UTC; MCP and REST share it.
 
 ## Contributing

@@ -172,8 +172,8 @@ function planLimitExplanation(code: string, details: Record<string, unknown> | n
   if (code === "SIGNIN_REQUIRED") {
     return (
       `${head} This is an access limit, not missing data: without an API key meigu.io serves only the first ` +
-      `page of a list, 25 rows on most. A reader who already has a key can send it (Authorization: Bearer <your key>) ` +
-      `to page further; meigu.io has no page that creates one yet.`
+      `page of a list, 25 rows on most. A reader with a key can send it (Authorization: Bearer <your key>) ` +
+      `to page further; a free one is at https://meigu.io/ai/mcp/.`
     );
   }
   if (typeof d.param === "string" && d.param) {
