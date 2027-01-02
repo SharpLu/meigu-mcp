@@ -6,6 +6,7 @@ import {
   upstreamRoute, upstreamReadParams, freeBlockedPrefixes, UPSTREAM_CONTRACT,
   PAID_AUTH_MODES, UPSTREAM_PIN,
 } from '../../registry/upstream.js';
+import { OPEN_TO_ALL } from '../../ko-fetch.js';
 
 /**
  * GATES (c) EXISTENCE, (d) PARAMS, (e) TRUNCATION, (f) PLAN -- blocking, all
@@ -260,5 +261,7 @@ describe('registry gate (f): declared plan matches what ko-api enforces', () => 
     expect(counts.apiKey).toBe(42);
     // GET /api/v1/eu/markets: configuration-only status, no key needed (2026-10-12).
     expect(counts.public).toBe(1);
+    // Every route open to all is known to the key gate, which otherwise would take its answer as proof of the key.
+    expect(TOOL_REGISTRY.flatMap((t) => t.upstreamRoutes).filter((l) => route(l.method, l.path)?.auth === 'public').map((l) => l.path)).toEqual([...OPEN_TO_ALL]);
   });
 });

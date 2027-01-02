@@ -86,10 +86,12 @@ jobs:
         run: node scripts/deploy-guard.mjs deploy --version-id ${{ steps.upload.outputs.version_id }}
 
       # -----------------------------------------------------------------------
-      # Health, tools/list >= 27, then the pinned calls of the golden gate once
-      # more, now against the version just deployed: only answers that name it
-      # (X-Meigu-Mcp-Version) are compared. ko-api's rate limit makes that check
-      # SKIP with the number compared, never PASS. On failure this step rolls
+      # Health, tools/list >= 27, then two calls that only the version just
+      # deployed may answer (X-Meigu-Mcp-Version): one without a key, which has to
+      # be refused with the address of the key page, and one with a key nobody has,
+      # whose refusal can only come from the API -- so the way there and back works
+      # in production too, and no key of ours is kept here. What the tools render
+      # was compared before the upload, on the same commit. On failure this step rolls
       # back to the pre-upload version, RE-RUNS the same checks against the
       # rolled-back Worker, posts the detail to Discord #deploys and exits
       # non-zero (20 rolled back and healthy / 21 rollback not healthy / 22 no

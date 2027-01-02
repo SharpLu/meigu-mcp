@@ -33,6 +33,9 @@ let dir;
 let rollbackLog;
 let stateFile;
 let baseUrl;
+let keylessOpen = false;
+const STOPPED = "This key was stopped, or was not copied whole.";
+let apiSays = STOPPED, staleAnswers = 0, asks = [];
 let http;
 
 /** Tool count the fake mcp.meigu.io reports; the fake wrangler rewrites it on rollback. */
@@ -78,18 +81,24 @@ if (argv[0] === "deployments" && argv[1] === "status") {
 `,
   );
 
-  // Stands in for golden-gate.mjs: says what it was asked, answers what the test wants.
-  writeFileSync(path.join(dir, "fake-golden.mjs"),
-    `const n = process.env.FAKE_GOLDEN_CHECKED ?? "90"; console.log("golden argv " + process.argv.slice(2).join(" "));
-console.log("golden gate: 27 tools, 90 cases pinned"); console.log("checked " + n + "/90 cases"); process.exit(Number(process.env.FAKE_GOLDEN_EXIT ?? 0));`);
-
-  http = createServer((req, res) => {
+  http = createServer(async (req, res) => {
     if (req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ status: "ok", service: "ko-mcp-server" }));
       return;
     }
     if (req.url === "/mcp") {
+      let asked = "";
+      for await (const c of req) asked += c;
+      if (asked.includes("tools/call")) {
+        const key = req.headers.authorization ?? "";
+        asks.push(key);
+        const text = key ? apiSays : "https://meigu.io/ai/mcp/";
+        // the first `staleAnswers` come from a data center that still runs the old version
+        res.writeHead(200, { "content-type": "application/json", "x-meigu-mcp-version": staleAnswers-- > 0 ? PREV : NEW });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: keylessOpen && !key ? { content: [] } : { isError: true, content: [{ type: "text", text }] } }));
+        return;
+      }
       const tools = Array.from({ length: toolCount() }, (_, i) => ({ name: `tool_${i}` }));
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools } }));
@@ -117,7 +126,6 @@ function runGuard(args, extraEnv = {}) {
         ...process.env,
         MCP_BASE: baseUrl,
         DEPLOY_GUARD_WRANGLER: `${process.execPath} ${path.join(dir, "fake-wrangler.mjs")}`,
-        DEPLOY_GUARD_GOLDEN: `${process.execPath} ${path.join(dir, "fake-golden.mjs")}`,
         DEPLOY_GUARD_ATTEMPTS: "2",
         DEPLOY_GUARD_DELAY_MS: "10",
         GITHUB_OUTPUT: outFile,
@@ -166,28 +174,54 @@ describe("deploy guard rehearsal", () => {
     expect(res.code).toBe(0);
     expect(rollbackCalls()).toHaveLength(0);
     expect(res.outputs).toContain("outcome=success");
-    expect(res.out).toContain(`golden argv --live ${baseUrl} --version ${NEW}`);
-    expect(res.out).toMatch(/PASS golden_contract: .*\(examined=90\)/);
-    expect(res.out).toContain("gate counts: total=3 passed=3 failed=0 skipped=0");
+    expect(res.out).toContain("PASS keyless_refused");
+    expect(res.out).toContain("PASS api_reached");
+    expect(res.out).toContain("gate counts: total=4 passed=4 failed=0 skipped=0");
   });
 
-  it("a contract that moved on the deployed version rolls back; the old version is not held to the new cases", async () => {
+  it("a version that answers a caller without a key is taken back", async () => {
     setToolCount(27);
     writeFileSync(rollbackLog, "");
-    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV], { FAKE_GOLDEN_EXIT: "1" });
+    keylessOpen = true;
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV]);
+    keylessOpen = false;
+    expect(rollbackCalls()).toHaveLength(1);
+    expect(res.outputs).toContain("failed_check=keyless_refused");
+  });
+
+  it("a version that does not get through to the API is taken back; the old one is not held to the new rules", async () => {
+    setToolCount(27);
+    writeFileSync(rollbackLog, "");
+    apiSays = "meigu.io API error (522): no answer";
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV]);
+    apiSays = STOPPED;
     expect(rollbackCalls()).toHaveLength(1);
     expect(res.code).toBe(20);
-    expect(res.outputs).toContain("failed_check=golden_contract");
-    expect(res.out).toContain("[verify-rollback] SKIP golden_contract: not run: the pinned cases are those of the version that was taken back");
+    expect(res.outputs).toContain("failed_check=api_reached");
+    expect(res.out).not.toContain("[verify-rollback] PASS api_reached");
   });
 
-  it("ko-api's rate limit during that check: SKIP with what was compared, no rollback", async () => {
+  it("the API asks for a pause: it was reached; the key is one nobody has", async () => {
     setToolCount(27);
     writeFileSync(rollbackLog, "");
-    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV], { FAKE_GOLDEN_EXIT: "3", FAKE_GOLDEN_CHECKED: "40" });
+    apiSays = "Too many requests in a short time; try again in 60 seconds.";
+    asks = [];
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV]);
+    apiSays = STOPPED;
     expect(res.code).toBe(0);
-    expect(rollbackCalls()).toHaveLength(0);
-    expect(res.out).toMatch(/SKIP golden_contract: 40 of 90 .*\(examined=40\)/);
+    expect(asks).toEqual(["", `Bearer ko_live_${"0".repeat(40)}`]);
+  });
+
+  it("answers of the old version are asked again, and never judged", async () => {
+    setToolCount(27);
+    writeFileSync(rollbackLog, "");
+    staleAnswers = 3;
+    expect((await runGuard(["verify", "--deployed", NEW, "--previous", PREV])).code).toBe(0);
+    staleAnswers = 1e9;
+    const res = await runGuard(["verify", "--deployed", NEW, "--previous", PREV]);
+    staleAnswers = 0;
+    expect(res.outputs).toContain("failed_check=keyless_refused");
+    expect(res.out).toContain(`answered by ${PREV}, not ${NEW}`);
   });
 
   it("rolls back exactly once, with the pinned argv, when tools/list drops below 27", async () => {

@@ -3,12 +3,6 @@
  * BLOCKING golden contract gate -- runs BEFORE the deploy.
  *
  *   node scripts/golden-gate.mjs
- *   node scripts/golden-gate.mjs --live https://mcp.meigu.io --version <id>
- *
- * The second form is the check AFTER a deploy (deploy-guard.mjs runs it): the same cases against the version that now
- * serves. Only answers that name that version are compared, so an old build still cannot be graded by mistake; see
- * runGoldenGate in src/contract/skeleton.mjs. A case that fails is asked once more before it counts. Exit 3 = nothing
- * moved, but ko-api's limit left some cases unanswered: no proof, and no reason to go back either.
  *
  * Boots the Worker built from this working tree on loopback, replays every
  * pinned case, and exits non-zero if the CONTRACT of any tools/call response
@@ -75,40 +69,13 @@ console.log(`golden gate: ${fixtures.length} tools, ${pinnedCases} cases pinned,
 console.log(`             ${PLAN_GATED_TOOLS.length} plan-gated tools pin a 403 GATE, not data: ${PLAN_GATED_TOOLS.join(', ')}`);
 console.log(`             ${ACTIVATION_GATED_TOOLS.length} activation-gated EU tools pin the PENDING state, not data: ${ACTIVATION_GATED_TOOLS.join(', ')}`);
 
-const flag = (name) => { const i = process.argv.indexOf(name); return i < 0 ? '' : process.argv[i + 1] || ''; };
-const live = flag('--live');
-const version = flag('--version');
-if (Boolean(live) !== Boolean(version)) { console.error('golden gate: --live and --version go together'); process.exit(1); }
-
 let result;
-if (live) {
-  console.log(`             under test: ${live}, version ${version}`);
-  result = await runGoldenGate(fixtures, { base: live, version });
-  const again = new Set([...result.failures, ...result.unreachable, ...result.defectsFixed].map((f) => f.tool));
-  if (again.size) {
-    // One bad minute of ko-api must not undo a good deploy. Whole tools: a defect probe compares two cases of one.
-    console.log(`             asking again in 10 s: ${[...again].join(', ')}`);
-    await new Promise((r) => setTimeout(r, Number(process.env.GOLDEN_AGAIN_MS || 10_000)));
-    const part = fixtures.filter((f) => again.has(f.tool));
-    const second = await runGoldenGate(part, { base: live, version });
-    const keep = (list) => list.filter((x) => !again.has(x.tool));
-    const lost = [...result.unreachable, ...result.rateLimited].filter((x) => again.has(x.tool)).length;
-    result = {
-      tools: result.tools,
-      checked: result.checked - (part.reduce((n, f) => n + f.cases.length, 0) - lost) + second.checked,
-      retries: result.retries + second.retries,
-      ...Object.fromEntries(['failures', 'unreachable', 'rateLimited', 'defectsFixed', 'defectsPresent']
-        .map((k) => [k, [...keep(result[k]), ...second[k]]])),
-    };
-  }
-} else {
-  const worker = await startLocalWorker({ cwd: SERVER });
-  console.log(`             worker under test: ${worker.base} (built from this working tree, this job)`);
-  try {
-    result = await runGoldenGate(fixtures, { base: worker.base });
-  } finally {
-    worker.stop();
-  }
+const worker = await startLocalWorker({ cwd: SERVER });
+console.log(`             worker under test: ${worker.base} (built from this working tree, this job)`);
+try {
+  result = await runGoldenGate(fixtures, { base: worker.base });
+} finally {
+  worker.stop();
 }
 
 const { checked, failures, unreachable, rateLimited, retries, defectsFixed, defectsPresent } = result;
@@ -130,7 +97,7 @@ if (unreachable.length) {
 }
 
 if (rateLimited.length) {
-  if (!live) bad = true;
+  bad = true;
   console.error(`\nRATE LIMITED: ko-api answered 429 (keyless demo limit) for ${rateLimited.length} case(s):`);
   for (const r of rateLimited) console.error(`  - ${r.tool} [${r.case}]`);
   console.error(
@@ -169,7 +136,6 @@ if (defectsFixed.length) {
 }
 
 if (bad) process.exit(1);
-if (rateLimited.length) process.exit(3);
 console.log('\ngolden gate: contract intact.');
 // Exit EXPLICITLY. Falling off the end waits for the event loop to drain, and
 // on 2026-09-12 a surviving wrangler child kept this process alive for 25.9

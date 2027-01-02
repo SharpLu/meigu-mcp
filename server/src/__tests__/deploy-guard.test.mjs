@@ -23,7 +23,6 @@ import {
   WORKER_NAME,
   buildDiscordMessage,
   buildRollbackArgv,
-  evaluateGolden,
   evaluateHealth,
   evaluateTools,
   formatCommand,
@@ -226,38 +225,17 @@ describe("post-deploy checks", () => {
   });
 });
 
-describe("golden contract after the deploy", () => {
-  const ran = (code, checked) => ({ code, output: `golden gate: 27 tools, 90 cases pinned, 2 excluded\nchecked ${checked}/90 cases\n` });
-
-  it("PASS says how many cases were compared, not how many are pinned", () => {
-    expect(evaluateGolden(ran(0, 88))).toMatchObject({ ok: true, skipped: false, examined: 88 });
-  });
-  it("a moved contract fails", () => {
-    expect(evaluateGolden(ran(1, 90))).toMatchObject({ ok: false, skipped: false, examined: 90 });
-  });
-  it("a run that compared nothing, or printed nothing, is not a pass", () => {
-    expect(evaluateGolden(ran(0, 0)).ok).toBe(false);
-    expect(evaluateGolden({ code: 0, output: "" }).ok).toBe(false);
-  });
-  it("cut short by ko-api's limit: SKIP with the number, neither a pass nor a reason to roll back", () => {
-    expect(evaluateGolden(ran(3, 40))).toMatchObject({ ok: true, skipped: true, examined: 40 });
-  });
-  it("not run: SKIP with the reason", () => {
-    expect(evaluateGolden(null, "because")).toMatchObject({ ok: true, skipped: true, examined: 0, detail: "because" });
-  });
-});
-
 describe("summarizeChecks", () => {
   const mk = (name, ok, extra = {}) => ({ name, ok, examined: 1, detail: "d", ...extra });
 
   it("reports the first failure and the counts each gate produced", () => {
-    const s = summarizeChecks([mk("health", true), mk("tools_list", false), mk("golden_contract", true, { skipped: true })]);
+    const s = summarizeChecks([mk("health", true), mk("tools_list", false), mk("api_reached", true, { skipped: true })]);
     expect(s.ok).toBe(false);
     expect(s.firstFailure).toBe("tools_list");
     expect(s.counts).toEqual({ total: 3, passed: 1, failed: 1, skipped: 1 });
     expect(s.lines[0]).toMatch(/^PASS health/);
     expect(s.lines[1]).toMatch(/^FAIL tools_list/);
-    expect(s.lines[2]).toMatch(/^SKIP golden_contract/);
+    expect(s.lines[2]).toMatch(/^SKIP api_reached/);
   });
 
   it("is green only when nothing failed", () => {

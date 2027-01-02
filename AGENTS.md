@@ -12,7 +12,7 @@
 
 | 目录 | 是什么 | 发布到 | 版本 |
 |------|--------|--------|------|
-| `server/` | **mcp.meigu.io** 的 Cloudflare Worker 本体（唯一 MCP 入口，**27 tools**，Streamable HTTP） | CF Worker `ko-mcp-server` | server.json + package.json + src/index.ts = 1.6.0 |
+| `server/` | **mcp.meigu.io** 的 Cloudflare Worker 本体（唯一 MCP 入口，**27 tools**，Streamable HTTP） | CF Worker `ko-mcp-server` | server.json + package.json + src/app.ts = 1.6.0 |
 | `python/` | `ko-edgar` PyPI SDK（httpx，同步+异步） | PyPI `ko-edgar` | 源码 0.2.0（已发布 0.1.0） |
 | `typescript/sdk/` | `@ko-io/sdk`（TS REST 客户端） | npm | 源码 0.2.0（已发布 0.1.0） |
 | `typescript/mcp-proxy/` | `@ko-io/mcp-sec-data`（stdio→mcp.meigu.io 代理，**动态转发 tool 列表**） | npm | 源码 0.2.0（已发布 0.1.0） |
@@ -30,7 +30,7 @@ worker 本身不碰 ClickHouse / D1，只是 ko-api 的薄客户端（`koFetch`�
 
 - **分支纪律**：永远 `git fetch && git switch -c <type>/<slug> origin/main`。一分支 = 一任务 = 一 PR，squash merge。
 - **部署**：
-  - **server** = push `server/**` 到 main → `.github/workflows/deploy-server.yml`（部署**前**在本地构建上跑黄金契约阻断门 `npm run golden:gate` → `wrangler versions deploy 100%` → 部署后 `/health` + `tools/list >= 27` 健康门；部署**后**再把同一批用例对刚上线的版本跑一遍，只认带该版本号 `X-Meigu-Mcp-Version` 的回答，变了就自动退回；被 ko-api 限流的用例只会让它报 SKIP，不会报 PASS）。没有手动部署这回事。同一道黄金契约门也在**改 `server/**` 的 PR 上**跑（`.github/workflows/golden-pr.yml`，无任何 secret，fork PR 同样能跑；按路径过滤，所以不是 required check——部署前那道仍是硬门）。
+  - **server** = push `server/**` 到 main → `.github/workflows/deploy-server.yml`（部署**前**在本地构建上跑黄金契约阻断门 `npm run golden:gate` → `wrangler versions deploy 100%` → 部署后 `/health` + `tools/list >= 27` 健康门；部署**后**再问刚上线的版本两句：不带密钥要被拒，带一把谁都没有的密钥要由接口答出它不存在；只认带该版本号 `X-Meigu-Mcp-Version` 的回答，不对就自动退回）。没有手动部署这回事。同一道黄金契约门也在**改 `server/**` 的 PR 上**跑（`.github/workflows/golden-pr.yml`，无任何 secret，fork PR 同样能跑；按路径过滤，所以不是 required check——部署前那道仍是硬门）。
     健康门失败 = **自动 rollback**：部署前先抓当前 serving 版本 id 并把 rollback 命令打进日志，失败后 `wrangler rollback <id>`（**不是** `wrangler versions rollback`，该子命令不存在）→ 重新跑健康门 → Discord `#deploys`。坏版本永不删除。运维细节见 `docs/deploy-rollback.md`。
   - **SDK（python + 2 个 npm 包）** = 发 GitHub Release 触发 publish（`publish-python.yml` / `publish-npm.yml`，各自带 test 门：`pytest` / `npm test`）。**PyPI 自动发布未打通**：`publish-python.yml` 仅有的两次运行（2026-07-11）都以 `invalid-publisher` 失败——pypi.org 上 Trusted Publisher 未配置（需 owner SharpLu / repo meigu-mcp / workflow `publish-python.yml` / environment `pypi`）；PyPI 上的 `ko-edgar` 0.1.0 是手动上传的。查：`gh run list -R SharpLu/meigu-mcp --workflow publish-python.yml`。`publish-mcp-registry.yml` 由 tag `v*` 触发。
   - **CI 跑在 GitHub-hosted `ubuntu-latest`**（`ci.yml` 四个 job + `golden-pr.yml` + `deploy-server.yml` 全部如此；只有 python job 钉在 `ubuntu-24.04`，因为新镜像没有 Python 3.9）。**ko-mcp 是 public repo，Actions 分钟数免费**，私仓那次 Actions 账单中断从未波及它——这正是 PR #12 revert 掉 PR #8（迁 A3 自建 runner）的理由。别再把本仓的 gate 往自建 runner 上搬。
@@ -51,7 +51,7 @@ worker 本身不碰 ClickHouse / D1，只是 ko-api 的薄客户端（`koFetch`�
 | 5 | ko-api response **两种形态都要能吃**：`koFetch` 剥掉顶层 `{data}` 后，可能拿到 `{data:[...],meta}`（→ 裸数组）或双层嵌套（→ 对象）。读列表的 tool 要 `Array.isArray()` 分支，否则 shape 一变就静默"No results found" | #192 stock-holders FINAL 事故的同类 serving 脆弱性 | `stocks.test.ts` |
 | 6 | **单测禁触网**：单元测试一律 `vi.mock("../ko-fetch.js")` / `vi.stubGlobal("fetch", …)`，不连真 CH/ko-api。live 探测归 deploy 后的健康门。**模块 mock 必须 `...(await vi.importActual(...))` 打底再覆盖那一个导出**——手写导出清单的工厂会让新导出静默变 `undefined`（#127 的 `KO_FETCH_TIMEOUT_MS` 就这样在 `filings.ts` 里读成 undefined，令一条已声明的上游腿从 registry 行为门里凭空消失） | dev 机活服务让坏测试假绿；#127 的残缺 mock | `no-network` 守卫（如已挂） |
 | 7 | **验证必须真跑**：SDK / worker 改动 `npm test`（server）/`pytest`（python）绿；新/改 tool 的 ko-api 路径**部署后 curl 过**。眼看 ≠ verified——从没 curl 过的 tool 路径上线后可能全 500 | #191 教训（ko-api） | PR 模板"验证证据"必填 |
-| 8 | **版本 lockstep 三处**：`server/server.json` + `server/package.json` + **`server/src/index.ts` 的 `new McpServer({version})`** 一起动（registry id `io.github.SharpLu/meigu-mcp`）。第三处最容易漏——它才是 `initialize` 回给客户端的版本号（2026-09-12 审计实测：前两处 1.0.0、线上自报 1.1.0）。三个 SDK 包各自独立，但应保持同一版本号齐步走（一次 GitHub Release 同时发两个 npm 包，落在已发布版本上的那个会让发布失败） | registry / 发布一致性 | server 三处：`public-host.test.mjs`；SDK 三包：`typescript/sdk/test/version.test.ts` |
+| 8 | **版本 lockstep 三处**：`server/server.json` + `server/package.json` + **`server/src/app.ts` 的 `new McpServer({version})`** 一起动（registry id `io.github.SharpLu/meigu-mcp`）。第三处最容易漏——它才是 `initialize` 回给客户端的版本号（2026-09-12 审计实测：前两处 1.0.0、线上自报 1.1.0）。三个 SDK 包各自独立，但应保持同一版本号齐步走（一次 GitHub Release 同时发两个 npm 包，落在已发布版本上的那个会让发布失败） | registry / 发布一致性 | server 三处：`public-host.test.mjs`；SDK 三包：`typescript/sdk/test/version.test.ts` |
 | 9 | **黄金契约不许钉 bug**：`src/contract/golden/` 里任何一条已知缺陷的用例必须带 `knownDefect` + probe（断言"缺陷仍在"），或在 `EXCLUDED` 里写明理由。把今天的错答案钉成契约 = 这道门会挡住它自己的修复。修好缺陷时在**同一个 PR** 里删注解 + `npm run golden:capture` 重钉 | M1 黄金契约门（internal#231 / #236 的同形教训） | `golden.test.ts`（注解/排除/原值三道断言）+ `golden-gate.mjs`（缺陷被修 = 红） |
 | 10 | **出站 fetch 必须有界，且界要小于上游**：每个 `fetch`（含 tool 层的裸 fetch）带 `AbortSignal.timeout()`，默认 `KO_FETCH_TIMEOUT_MS`=20s，**必须小于上游 route 声明的 `timeoutMs`(30s)**——代理要先于被代理者失败，否则拿回来的是别人的 5xx。超时抛独立的 `KoTimeoutError`（"我们不等了"），绝不能和 `meigu.io API error (5xx)`（"上游坏了"）同形。配套：**hang 测试必须真 hang**——mock 立即 reject 的 "no hang" 测试对零超时实现同样绿（#127 的假绿正是如此），要用只听 signal、自己永不 settle 的 fetch | #127：单次调用实测阻塞 60,222 ms；同一输入跑出 404 / 502 两种错误类，卡死过一次 main 部署 | `registry-defects.test.ts`（AbortSignal + 上界断言）+ `mcp-errors.test.ts`（真 hang，2s 内红） |
 | 11 | **分页参数叫 `per_page`，`limit` 只是别名**：ko-api 的 list route 经共享 helper `pageSizeParam()`（`src/lib/pagination.ts`）读页大小——非空 `per_page` 优先，否则读 `limit`；`/search`、`/filings/:cik` 只读 `limit`。每条路由实际读哪些参数以 `server/src/registry/upstream/contract.json` 为准（pin 扫描器会解析 `pageSizeParam()`，见 `scripts/upstream-pin-lib.mjs` 的 `PARAM_HELPERS`）。历史教训：别名上线前发 `limit` = 没人读 = 静默回落到路由自己的 50 行默认值，而表格照样渲染满，从输出里看不出来。规矩三条：**一律 `per_page: limit`**；调分页路由必须发行数参数（没有“不传就好”）；渲染层不准再加第二道硬编码截断（`truncate(rows, 50)` 就是 #126 的第二层，参数修好了它还在吃）。一页拉满要在输出里说出来；有 `meta.total_count` 时说真实范围（`koFetch(..., { envelope: true })` + `src/paging.ts`），没有时只说边界 | internal#126（`limit:5` 渲染 50 行；`get_ftd_data{GME,days:1825}` 渲染 50/1025 行且零提示） | `src/registry/tools.ts` 门 (b)(d)(e)（参数层）+ `__tests__/paging.test.ts`（渲染层）|
@@ -60,6 +60,7 @@ worker 本身不碰 ClickHouse / D1，只是 ko-api 的薄客户端（`koFetch`�
 | 14 | **未上线 ≠ 出错 ≠ 空**：ko-api 对未激活（pending）/不提供（not_offered）的数据集、未覆盖的市场回带 code 的 404（`DATASET_NOT_LIVE` / `DATASET_NOT_OFFERED` / `COUNTRY_NOT_COVERED`，EU 路由）。tool 必须把它们渲染成写明状态的**正常回答**，`rows: null`（未知），绝不能抛成 `meigu.io API error (404)`（模型会说成故障或“没有数据”）；其余错误照常 isError。黄金用例：`normal` 钉已上线市场（SE）的实数据，`pending` 用例钉未上线市场（DK）的状态回答；KO_EU_LIVE 撤下 SE 或加入 DK 时两者必红，同次重钉（`server/docs/GOLDEN_CONTRACT.md` §6b） | EU 上线 2026-10-12（全部 pending 期间上线 MCP） | `eu.test.ts` + `golden.test.ts`（"EU dataset tools pin a live market's rows AND a pending market's status answer" 段） |
 | 15 | **互斥输入的探针按腿覆盖**：主探针和 variants 的输入并集必须覆盖 schema；每次调用只允许声明的参数，每条上游腿所有调用的参数并集必须等于声明。金额为 canonical Decimal 字符串时不得转浮点。 | USAspending 窗口/视图互斥 | `registry-behaviour.test.ts` + `gov.test.ts` |
 | 16 | **名字查不准就不答**：人名、机构名、公司名、代码没有准确对上唯一一个时，返回候选（名字、编号、季度、规模），不返回任何数据；绝不取搜索结果的第一行（搜索是按相似度排的）。每个答案写明是哪一家、编号、哪一季。名单在运行时读 `https://meigu.io/search-index.json`（`site-names.ts`），别抄；唯一抄来的别名 `site-aliases.json` 由 `npm run names:check` 对着线上核对。按名字或代码查的新 tool 走 `resolve.ts` / `security.ts` / `person-match.ts` | 2026-12-30：“Li Lu” 被答成 Fiera Capital 的持仓 | `resolve.test.ts` + `names-never-guessed.test.ts` + CI `names:check` |
+| 17 | **没有密钥不查数据，但连得上、看得到工具名**：`tools/call` 没带密钥（现在建的是 `ko_live_…`；`mg_…` 也认，留给接口以后换前缀）一律回 `isError` 加注册网址，不问上游；样子对的密钥由接口判断：接口没认过这把密钥以前算出的回答（对所有人开放的 `/api/v1/eu/markets`、本地名单里查到的名字），要先补问一个必须带密钥的地址，不通过就不给；`initialize`、`tools/list` 照常（claude.ai、ChatGPT 添加时就会问这两样）。绝不回 HTTP 401（会触发我们没有的 OAuth）。读者的密钥原样往后传，绝不带我们自己的；请求日志关着（`[observability.logs] invocation_logs = false`），因为有人会把密钥放进网址；我们的页面和说明都不教人这样放。部署后的检查不用我们自己的密钥：拿一把谁都没有的去问，只有接口答得出它不存在。黄金契约门用 `scripts/golden-worker.ts`（不带这道门），部署的是 `src/index.ts`，里面没有开关 | 2027-01 注册才能用 | `key-gate.test.ts` |
 
 ## 4. 任务怎么做（新 tool 五步）
 
@@ -78,7 +79,7 @@ Claude Code 用户可用 `/new-tool` skill（同一内容的快捷入口）。
 - [ ] 触碰上游契约时：`npm test -- src/__tests__/registry` 全绿；改了 ko-api 侧 route/参数则 `MEIGU_API_REPO=../meigu-api npm run registry:refresh-pin` 重钉并在 PR 里贴 diff
 - [ ] 黄金契约：新/改 tool 进 `src/contract/cases.mjs` 并重钉 fixture；已知缺陷带 `knownDefect` probe 或写明排除理由（铁律 #9）
 - [ ] 新/改 tool 的 ko-api 路径已 curl 实测（铁律 #3/#7），证据贴 PR
-- [ ] 版本齐步（server.json + package.json + src/index.ts 的 `McpServer({version})`；SDK 三包同版本）（铁律 #8）
+- [ ] 版本齐步（server.json + package.json + src/app.ts 的 `McpServer({version})`；SDK 三包同版本）（铁律 #8）
 - [ ] 教训回写：普适 → 本文件 §3 加一行；能机器化 → 加守卫测试
 
 ## 6. 常用验证命令

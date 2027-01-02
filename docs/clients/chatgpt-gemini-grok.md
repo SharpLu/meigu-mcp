@@ -1,5 +1,8 @@
 # ChatGPT, Gemini, Grok (REST)
 
+ChatGPT cannot use the MCP server itself for now: its custom MCP setup takes a URL or OAuth and has no field for a key,
+and a key does not belong in a URL. A key is free with an account: https://meigu.io/en/ai/mcp/ .
+
 Clients without MCP support can use the REST API directly — same data, same
 quota.
 
@@ -7,8 +10,8 @@ quota.
 
 1. Create a GPT → Configure → Actions, and describe the endpoints you need from
    the [REST endpoint list](../../llms.txt), with `https://api.meigu.io` as the server.
-2. Authentication: none for demo mode (send `demo=true` with every request). With an
-   existing key: **API Key**, header `Authorization`, value `Bearer ko_live_your_key_here`.
+2. Authentication: none for demo mode (send `demo=true` with every request). With a
+   key: **API Key**, header `Authorization`, value `Bearer ko_live_your_key_here`.
 3. Ask: *"Who are the top institutional holders of MSFT?"*
 
 ## Function calling (OpenAI / Gemini / Grok APIs)

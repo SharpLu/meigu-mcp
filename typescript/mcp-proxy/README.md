@@ -54,7 +54,7 @@ npx -y @ko-io/mcp-sec-data
 
 | Env var | Required | Default | Description |
 |---|---|---|---|
-| `KO_API_KEY` | no | — | meigu.io API key (`ko_live_...`; existing keys keep working). Without it the remote serves keyless **demo mode** with capped rows. |
+| `KO_API_KEY` | no | — | your meigu.io API key (`ko_live_...`), free with an account at https://meigu.io/en/ai/mcp/. Without it the remote lists the tools and refuses every call. |
 | `KO_MCP_URL` | no | `https://mcp.meigu.io/mcp` | Remote MCP endpoint override. |
 | `KO_MCP_CONNECT_TIMEOUT_MS` | no | `10000` | Startup timeout for the initial remote connection; on expiry the process prints a fatal error to stderr and exits 1. |
 

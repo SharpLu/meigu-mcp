@@ -11,7 +11,7 @@ This page is what you do when the automation is the thing that broke.
 | capture | `node scripts/deploy-guard.mjs capture` | Reads `wrangler deployments status --json` **before the upload** and prints the full rollback command to the log. `versions list` answers "what was uploaded", not "what is serving" — and after the upload the new version is in the list, so any positional "previous" assumption inverts. |
 | upload | `... upload` | `wrangler versions upload`, version id parsed in JS (not `grep -oP`, which is GNU-only and dies on a BSD/macOS self-hosted runner). |
 | deploy | `... deploy --version-id <id>` | `wrangler versions deploy <id>@100% -y`. |
-| verify | `... verify --deployed <id> --previous <id>` | `/health`, `tools/list >= 27`, then the golden cases against the deployed version (`golden-gate.mjs --live ... --version <id>`; only answers naming that version in `X-Meigu-Mcp-Version` count; rate-limited cases make it SKIP, never PASS). On failure: roll back, **re-verify the rolled-back Worker**, post to Discord `#deploys`, exit non-zero. |
+| verify | `... verify --deployed <id> --previous <id>` | `/health`, `tools/list >= 27`, then two calls only the deployed version may answer (`X-Meigu-Mcp-Version`): without a key (refused, with the key page's address) and with a key nobody has (only the API can say so, which proves the way there and back). On failure: roll back, **re-verify the rolled-back Worker**, post to Discord `#deploys`, exit non-zero. |
 
 The pipeline ships code, not routes: `wrangler versions deploy` does not apply the
 `routes` block of `wrangler.toml`. `verify` probes `https://mcp.meigu.io` (override with

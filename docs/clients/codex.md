@@ -1,10 +1,9 @@
 # OpenAI Codex CLI
 
-```bash
-codex mcp add meigu-data --url https://mcp.meigu.io/mcp
-```
+A key is free with an account: https://meigu.io/en/ai/mcp/ . Without it the tools are listed and every call
+answers with that address.
 
-If you already have an API key, keep it in an environment variable and give Codex the
+Keep the key in an environment variable and give Codex the
 variable's name; it is sent as `Authorization: Bearer`:
 
 ```bash

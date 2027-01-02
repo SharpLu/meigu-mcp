@@ -18,10 +18,10 @@ to 100M+ source-traced SEC records. Every answer traces to a real filing.**
 
 ## 30-second start
 
-**In an AI agent (MCP)** — works instantly, no key needed:
+**In an AI agent (MCP)** — with your free key from https://meigu.io/en/ai/mcp/ :
 
 ```bash
-claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp
+claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
 
 Then ask: *"who is buying NVDA?"*, *"what did Congress trade last month?"*,
@@ -63,7 +63,7 @@ const ko = new KoClient({ baseUrl: "https://api.meigu.io" });
 const { rows } = await ko.congress.trades({ sort: "recent" });
 ```
 
-Demo mode needs no account. Existing `ko_live_...` API keys keep working. Always pass
+Demo mode (REST and the SDKs) needs no account. Always pass
 `https://api.meigu.io` to the SDKs as above (or set `KO_API_URL` to it): the address built
 into the published packages is closed, and a client left on it only gets errors.
 
@@ -105,17 +105,17 @@ refreshing on each source's publication schedule).
 
 | Client | Guide | One-liner |
 |--------|-------|-----------|
-| Claude Code | [guide](docs/clients/claude-code.md) | `claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp` |
+| Claude Code | [guide](docs/clients/claude-code.md) | `claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"` |
 | Claude Desktop | [guide](docs/clients/claude-desktop.md) | remote HTTP config |
 | Cursor | [guide](docs/clients/cursor.md) | `~/.cursor/mcp.json` |
 | Windsurf | [guide](docs/clients/windsurf.md) | Cascade → MCP |
 | Zed | [guide](docs/clients/zed.md) | `context_servers` in settings |
-| OpenAI Codex | [guide](docs/clients/codex.md) | `codex mcp add meigu-data --url https://mcp.meigu.io/mcp` |
+| OpenAI Codex | [guide](docs/clients/codex.md) | `codex mcp add meigu-data --url https://mcp.meigu.io/mcp --bearer-token-env-var MEIGU_API_KEY` |
 | ChatGPT / Gemini / Grok | [guide](docs/clients/chatgpt-gemini-grok.md) | REST API / Custom GPT Actions |
 
-No key is needed. If you already have one, send it in a header: `Authorization: Bearer YOUR_KEY`. Each
-guide shows where it goes. Do not put the key in the server URL: addresses end up in
-logs, histories and screenshots.
+The key goes in a header: `Authorization: Bearer YOUR_KEY`. Each guide shows where. Keep it out of the
+server URL: addresses end up in logs, histories and screenshots. ChatGPT's own MCP setup has no field for a key,
+so it cannot be connected for now.
 
 ## The data
 
@@ -193,11 +193,14 @@ meigu.io solves a different problem — the questions raw EDGAR can't answer:
 
 ## Access
 
-meigu.io is free: nothing is for sale, and there is no plan to buy. This is what the API and the MCP server serve today:
+meigu.io is free: nothing is for sale, and there is no plan to buy.
 
-| | Without a key | With a free key |
+**The MCP server needs a key.** Register free and copy one at https://meigu.io/ai/mcp/ (English: https://meigu.io/en/ai/mcp/).
+Without it a client still connects and lists the tools; every call answers with that address and looks nothing up.
+
+| | REST without a key | With a free key (MCP and REST) |
 |---|---|---|
-| Requests | 1,000 an hour per network address (REST); over MCP, callers whose AI service shares an address share it | 200 a day |
+| Requests | 1,000 an hour per network address | 200 a day for the account; the count starts again at 00:00 UTC |
 | Rows in one answer | 25 on most lists, first page only | up to 500, with further pages |
 | 13F holdings, holders, crypto-ETF exposure | the latest settled quarter, and a newer one while it is being filed | the same |
 | Insider trades, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
@@ -208,8 +211,6 @@ meigu.io is free: nothing is for sale, and there is no plan to buy. This is what
 | Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |
 
 A request outside this returns an error with the code `PLAN_REQUIRED` or `SIGNIN_REQUIRED`: the data is withheld, not missing.
-A key is free: sign up and make one at https://meigu.io/ai/mcp/.
-A key's count resets at 00:00 UTC; MCP and REST share it.
 
 ## Contributing
 

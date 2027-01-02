@@ -10,7 +10,7 @@ const env: Env = { MEIGU_API_URL: "https://api.meigu.io", CF_VERSION_METADATA: {
 async function rpc(method: string, params: Record<string, unknown> = {}) {
   const res = await worker.fetch(new Request("https://mcp.meigu.io/mcp", {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer ko_live_t" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   }), env, {} as ExecutionContext);
   return { res, body: await res.json() as { result: any } }; // eslint-disable-line @typescript-eslint/no-explicit-any

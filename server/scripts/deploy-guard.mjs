@@ -36,7 +36,9 @@ import {
   WORKER_NAME,
   buildDiscordMessage,
   buildRollbackArgv,
-  evaluateGolden,
+  NOBODYS_KEY,
+  evaluateApiReached,
+  evaluateKeyless,
   evaluateHealth,
   evaluateTools,
   formatCommand,
@@ -47,6 +49,7 @@ import {
   summarizeChecks,
   truncate,
 } from "./lib/deploy-guard.mjs";
+import { callTool } from "../src/contract/skeleton.mjs";
 
 const SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MCP_BASE = process.env.MCP_BASE || "https://mcp.meigu.io";
@@ -109,8 +112,6 @@ const WRANGLER = (process.env.DEPLOY_GUARD_WRANGLER || "npx wrangler").split(" "
 const ATTEMPTS = Number(process.env.DEPLOY_GUARD_ATTEMPTS || 3);
 const RETRY_DELAY_MS = Number(process.env.DEPLOY_GUARD_DELAY_MS || 5000);
 
-const GOLDEN = (process.env.DEPLOY_GUARD_GOLDEN || `${process.execPath} scripts/golden-gate.mjs`).split(" ");
-
 const wrangler = (args, opts = {}) =>
   run(WRANGLER[0], [...WRANGLER.slice(1), ...args], { env: NON_INTERACTIVE_ENV, ...opts });
 
@@ -141,7 +142,19 @@ const TOOLS_RPC = {
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
 };
 
-async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS, minTools = MIN_TOOLS, version = "", noGolden = "" }) {
+/**
+ * One call, answered by the version just deployed. Right after the switch a data center may still run the old one:
+ * asked again, a minute in all.
+ */
+async function askVersion(version, delayMs, key) {
+  for (let i = 0; ; i++) {
+    const r = await callTool(MCP_BASE, "get_eu_markets", {}, { version, key, timeoutMs: 30_000 });
+    if (!r.stale || i >= 11) return r;
+    await sleep(delayMs);
+  }
+}
+
+async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS, minTools = MIN_TOOLS, version = "" }) {
   let checks = [];
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const health = await httpText(`${MCP_BASE}/health`);
@@ -155,18 +168,16 @@ async function runChecks({ label, attempts = ATTEMPTS, delayMs = RETRY_DELAY_MS,
       : evaluateTools(tools.status, tools.body, minTools);
 
     checks = [healthCheck, toolsCheck];
+    if (version) { // the version just deployed; the one a rollback restores may be older than these rules
+      checks.push(evaluateKeyless(await askVersion(version, delayMs)));
+      checks.push(evaluateApiReached(await askVersion(version, delayMs, NOBODYS_KEY)));
+    }
     if (checks.every((c) => c.ok)) break;
     if (attempt < attempts) {
       log(`[${label}] attempt ${attempt}/${attempts} failed; retrying in ${delayMs}ms (propagation lag)`);
       await sleep(delayMs);
     }
   }
-
-  // The pinned calls, against this very version. Not asked when the Worker is already known to be broken.
-  const why = noGolden || (checks.some((c) => !c.ok) ? "not run: a check before it failed" : "")
-    || (version ? "" : "not run: no version id of this deploy");
-  checks.push(why ? evaluateGolden(null, why) : evaluateGolden(
-    await run(GOLDEN[0], [...GOLDEN.slice(1), "--live", MCP_BASE, "--version", version], { timeoutMs: 300_000 })));
 
   const summary = summarizeChecks(checks);
   for (const line of summary.lines) log(`[${label}] ${line}`);
@@ -323,7 +334,6 @@ async function cmdVerify() {
   const after = await runChecks({
     label: "verify-rollback", attempts: ATTEMPTS + 1, delayMs: RETRY_DELAY_MS,
     minTools: Math.min(prevTools, MIN_TOOLS),
-    noGolden: "not run: the pinned cases are those of the version that was taken back",
   });
   const rolledBackOk = rb.code === 0 && after.summary.ok;
 
