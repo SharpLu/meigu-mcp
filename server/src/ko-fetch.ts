@@ -1,4 +1,4 @@
-import { DAY_USED, DEAD_KEY, slowDown } from "./key-gate.js";
+import { DEAD_KEY, limitWords } from "./key-gate.js";
 
 export interface KoConfig {
   baseUrl: string;
@@ -241,9 +241,11 @@ export async function koFetch<T = unknown>(
     throw e;
   }
 
-  // The API checks the key before it does anything else, so any answer of its own but 401 and 429 means it took the
-  // key. 5xx proves nothing, and neither does a route that is open to everyone.
-  if (config.key && !OPEN_TO_ALL.has(path) && res.status < 500 && res.status !== 401 && res.status !== 429) {
+  // The API checks the key before it does anything else, so an answer of its own means it took the key. Not
+  // 401 and 429; not 404, which an address that does not exist also gives; not 5xx; not a route open to everyone; and
+  // not an address that is no longer the one asked for (an argument of ".." moves it up, maybe to an open route).
+  const own = res.status < 500 && ![401, 404, 429].includes(res.status);
+  if (config.key && own && url.pathname === path && !OPEN_TO_ALL.has(path)) {
     config.key.accepted = true;
   }
 
@@ -277,7 +279,7 @@ export async function koFetch<T = unknown>(
         : "";
     // With a reader's key the two answers about the key itself are said in words they can act on.
     if (config.apiKey && res.status === 401) throw new KoApiError(DEAD_KEY, 401, code, details);
-    if (config.apiKey && res.status === 429) throw new KoApiError(`meigu.io API error (429): ${/per day|\/day/.test(detail) ? DAY_USED : slowDown(detail)}`, 429, code, details);
+    if (config.apiKey && res.status === 429) throw new KoApiError(`meigu.io API error (429): ${limitWords(detail)}`, 429, code, details);
     throw new KoApiError(
       `meigu.io API error (${res.status}): ${generic[res.status] ?? "Request failed"}${detail}${plan}`,
       res.status, code, details,

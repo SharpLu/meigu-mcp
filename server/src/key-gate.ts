@@ -25,11 +25,21 @@ export const DAY_USED =
   `这个账号今天的次数用完了，北京时间早上 8 点重新算。\n` +
   `This account has used up today's requests; the count starts again at 00:00 UTC.\n${NOT_MISSING}`;
 
-/** 429 for asking too fast, or a key too new for every server to have heard of it: a wait, not a wrong key. */
-export const slowDown = (detail: string): string => {
-  const n = Number(/in (\d+) seconds?/.exec(detail)?.[1]) || 60;
-  return `问得太快了，${n} 秒后再试。密钥没有问题，不用换。\nToo many requests in a short time; try again in ${n} seconds. The key itself is fine.\n${NOT_MISSING}`;
+/**
+ * 429 "Too many unknown API keys": the API does not know this key, and has stopped looking up unknown ones from this
+ * network for a while. Nearly always a key not copied whole; now and then one made a moment ago.
+ */
+export const UNKNOWN_KEY =
+  `现在没法核对这把密钥。刚建的，过一分钟再试；不是刚建的，多半没复制完整，到 ${KEY_PAGE} 重新复制或新建一把。\n` +
+  `This key cannot be checked right now. If it was made just now, try again in a minute; if not, it was probably not copied whole: copy it again or create a new one at ${KEY_PAGE_EN} .\n${NOT_MISSING}`;
+/** Any other 429: wait. Says nothing about the key, which the API may not have looked at. */
+const slowDown = (detail: string): string => {
+  const n = /in (\d+) seconds?/.exec(detail)?.[1];
+  return `问得太快了，${n ? `${n} 秒后` : "过一会儿"}再试。\nToo many requests in a short time; try again ${n ? `in ${n} seconds` : "a little later"}.\n${NOT_MISSING}`;
 };
+/** What a caller with a key is told on a 429. `detail`: the API's own sentence. */
+export const limitWords = (detail: string): string =>
+  /per day|\/day/.test(detail) ? DAY_USED : /unknown API keys/i.test(detail) ? UNKNOWN_KEY : slowDown(detail);
 
 /** Every tools/call answers `text` and asks the API nothing. Call it after the tools are registered. */
 export function refuseCalls(server: McpServer, text: string): void {

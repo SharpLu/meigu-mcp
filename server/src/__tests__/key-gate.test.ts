@@ -1,6 +1,9 @@
 /** Without a key nothing is looked up, on any tool; connecting and the list of tools stay open. Through the Worker itself. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../index.js";
+import { koFetch } from "../ko-fetch.js";
+// @ts-expect-error a plain script, without types
+import { evaluateApiReached, NOBODYS_KEY } from "../../scripts/lib/deploy-guard.mjs";
 import entry from "../index.ts?raw";
 import wrangler from "../../wrangler.toml?raw";
 
@@ -99,6 +102,23 @@ describe("with a key", () => {
     const r = await rpc("tools/call", { name: "get_eu_markets", arguments: {} }, { authorization: "Bearer ko_live_x" });
     expect(r.result.isError).toBe(true);
     expect(r.result.content[0].text).not.toMatch(/Sweden|European markets/);
+  });
+  it("an open route reached by an odd argument, or an address that does not exist, does not count as the key being taken", async () => {
+    for (const path of ["/api/v1/stocks/../data-status", "/api/v1/nowhere"]) {
+      upstream.mockImplementation((async () => path.includes("..") ? Response.json({ data: {} }) : new Response("{}", { status: 404 })) as never);
+      const config = { baseUrl: "https://api.meigu.io", apiKey: "ko_live_x", key: { accepted: false } };
+      await koFetch(config, path).catch(() => undefined);
+      expect(config.key.accepted, path).toBe(false);
+    }
+  });
+  it("the check after a deploy knows each answer the API can give about a key nobody has", async () => {
+    for (const [status, message] of [[401, "Invalid or revoked API key"], [429, "Too many unknown API keys. Please try again later."], [429, "Rate limit exceeded"]] as const) {
+      upstream.mockImplementation((async () => Response.json({ error: { message } }, { status })) as never);
+      const { status: http, result } = await rpc("tools/call", { name: "get_eu_markets", arguments: {} }, { authorization: `Bearer ${NOBODYS_KEY}` });
+      expect(evaluateApiReached({ ok: true, status: http, body: { result } }).ok, message).toBe(true);
+    }
+    const { status, result } = await rpc("tools/call", { name: "get_eu_markets", arguments: {} });
+    expect(evaluateApiReached({ ok: true, status, body: { result } }).ok).toBe(false);
   });
   it("the key itself is in no answer", async () => {
     upstream.mockImplementation((async () => REFUSED()) as never);

@@ -4,7 +4,7 @@ export const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
 export interface ProxyConfig {
   /** Remote Streamable HTTP MCP endpoint. */
   url: string;
-  /** meigu.io API key; omitted -> remote serves demo mode. */
+  /** meigu.io API key; without it the remote lists the tools and refuses every call. */
   apiKey?: string;
   /** Max time to wait for the initial remote connection (ms). Default 10000. */
   connectTimeoutMs?: number;

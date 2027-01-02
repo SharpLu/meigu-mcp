@@ -295,7 +295,7 @@ export const evaluateKeyless = (r) =>
   refused("keyless_refused", r, /meigu\.io\/ai\/mcp\//, "a call without a key is refused, with the address of the key page");
 /** NOBODYS_KEY: only the API can know that it is none, so these words mean the API was reached and its answer read. */
 export const evaluateApiReached = (r) =>
-  refused("api_reached", r, /This key was stopped|Too many requests in a short time/, "the deployed version asked the API about a key and passed its answer on");
+  refused("api_reached", r, /This key was stopped|This key cannot be checked right now|Too many requests in a short time/, "the deployed version asked the API about a key and passed its answer on");
 
 /**
  * Fold check results into a verdict plus the counts each gate produced.

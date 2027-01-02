@@ -11,7 +11,23 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.meigu.io/mcp"
+      "url": "https://mcp.meigu.io/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer and your meigu.io key. Free with an account: https://meigu.io/en/ai/mcp/",
+          "value": "Bearer {meigu_key}",
+          "is_required": true,
+          "is_secret": true,
+          "variables": {
+            "meigu_key": {
+              "description": "Your meigu.io key (ko_live_...)",
+              "is_required": true,
+              "is_secret": true
+            }
+          }
+        }
+      ]
     }
   ]
 }
