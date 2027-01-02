@@ -4,10 +4,10 @@
 One command to plug clean, citable US financial data into Claude, Cursor, or ChatGPT.
 
 ```bash
-claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp
+claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
 
-No install, no API key to get started — it's a hosted remote MCP server (Streamable HTTP). Existing `ko_live_...` API keys keep working.
+No install: it is a hosted remote MCP server (Streamable HTTP). `YOUR_KEY` is free with an account: https://meigu.io/en/ai/mcp/
 
 ---
 
@@ -60,24 +60,27 @@ Once connected, just ask your assistant:
 - European markets: a pending (not yet activated) or not-offered dataset, or an uncovered market, is a normal
   answer naming the state with `rows: null` -- not an error, not an outage, not "no rows". Every EU row carries its
   source credit (`source.attribution`); UK rows credit the filer and the National Storage Mechanism and have no record link.
-- An access limit is an `isError` result that says so -- never "no data". Keyless answers never advertise
-  a `page=2` they cannot open.
+- An access limit is an `isError` result that says so -- never "no data". An answer never advertises
+  a `page=2` the caller cannot open.
 
 ## Connect
 
 | Client | How |
 |--------|-----|
-| **Claude Code** | `claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp` |
-| **Claude Desktop / others** | Add a remote MCP server pointing at `https://mcp.meigu.io/mcp` (Streamable HTTP) |
-| **Cursor** | Add an MCP server with URL `https://mcp.meigu.io/mcp` |
+| **Claude Code** | `claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"` |
+| **Claude Desktop / others** | Add a remote MCP server pointing at `https://mcp.meigu.io/mcp` (Streamable HTTP), key sent as `Authorization: Bearer` |
+| **Cursor** | Add an MCP server with URL `https://mcp.meigu.io/mcp` and the key under `headers` |
 
 ## Access
 
-meigu.io is free: nothing is for sale, and there is no plan to buy. This is what the API and the MCP server serve today:
+meigu.io is free: nothing is for sale, and there is no plan to buy.
 
-| | Without a key | With a free key |
+**The MCP server needs a key.** Register free and copy one at https://meigu.io/ai/mcp/ (English: https://meigu.io/en/ai/mcp/).
+Without it a client still connects and lists the tools; every call answers with that address and looks nothing up.
+
+| | REST without a key | With a free key (MCP and REST) |
 |---|---|---|
-| Requests | 1,000 an hour per network address (REST); over MCP, callers whose AI service shares an address share it | 200 a day |
+| Requests | 1,000 an hour per network address | 200 a day for the account; the count starts again at 00:00 UTC |
 | Rows in one answer | 25 on most lists, first page only | up to 500, with further pages |
 | 13F holdings, holders, crypto-ETF exposure | the latest settled quarter, and a newer one while it is being filed | the same |
 | Insider trades, Form 144, government contracts, fails-to-deliver | the trailing 92 days | the same |
@@ -88,8 +91,6 @@ meigu.io is free: nothing is for sale, and there is no plan to buy. This is what
 | Earlier history of the dated rows above, annual statements, the filing documents themselves, Treasury / Fed / CPI / stress series | not open at present | the same |
 
 A request outside this returns an error with the code `PLAN_REQUIRED` or `SIGNIN_REQUIRED`: the data is withheld, not missing.
-A key is free: sign up and make one at https://meigu.io/ai/mcp/.
-A key's count resets at 00:00 UTC; MCP and REST share it.
 
 ## Links
 

@@ -72,7 +72,7 @@ describe("names from before the rename to meigu", () => {
     await worker.fetch(
       new Request("https://mcp.meigu.io/mcp", {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-meigu-api-key": "ko_test_any", ...headers },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search", arguments: { query: "nvidia" } } }),
       }),
       e, ctx,
@@ -89,7 +89,7 @@ describe("names from before the rename to meigu", () => {
 
   it("a key in either header reaches the API", async () => {
     for (const name of ["x-meigu-api-key", "x-ko-api-key"]) {
-      expect((await upstreamOf(env, { [name]: "ko_test_key" })).auth).toBe("Bearer ko_test_key");
+      expect((await upstreamOf(env, { "x-meigu-api-key": "", [name]: "ko_test_key" })).auth).toBe("Bearer ko_test_key");
     }
   });
 

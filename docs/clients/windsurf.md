@@ -6,24 +6,15 @@ Cascade → MCP → add server, or edit `~/.codeium/windsurf/mcp_config.json`:
 {
   "mcpServers": {
     "meigu-data": {
-      "serverUrl": "https://mcp.meigu.io/mcp"
-    }
-  }
-}
-```
-
-If you already have an API key, keep it in the environment variable `MEIGU_API_KEY`:
-
-```json
-{
-  "mcpServers": {
-    "meigu-data": {
       "serverUrl": "https://mcp.meigu.io/mcp",
       "headers": { "Authorization": "Bearer ${env:MEIGU_API_KEY}" }
     }
   }
 }
 ```
+
+`MEIGU_API_KEY` is an environment variable holding your key. A key is free with an account: https://meigu.io/en/ai/mcp/ . Without it the tools are listed and every call
+answers with that address.
 
 ## Verify
 

@@ -12,7 +12,7 @@ Usage:
   npx -y @ko-io/mcp-sec-data
 
 Environment:
-  KO_API_KEY                 meigu.io API key (optional; without it the remote serves demo mode)
+  KO_API_KEY                 meigu.io API key (free with an account: https://meigu.io/en/ai/mcp/ ; without it every call is refused)
   KO_MCP_URL                 remote MCP endpoint (default: https://mcp.meigu.io/mcp)
   KO_MCP_CONNECT_TIMEOUT_MS  startup connect timeout in ms (default: 10000)
 

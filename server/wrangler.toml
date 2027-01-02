@@ -31,3 +31,9 @@ binding = "CF_VERSION_METADATA"
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+# No log line per request: it holds the address as it was asked, and some
+# callers put their key there (?key=). What the code writes itself and uncaught errors are still logged.
+[observability.logs]
+enabled = true
+invocation_logs = false

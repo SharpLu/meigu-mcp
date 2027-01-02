@@ -567,7 +567,7 @@ export const TOOL_REGISTRY: readonly ToolSpec[] = [
     inputs: [],
     paginationInputs: [],
     plan: 'free',
-    planReason: 'public route (no key needed); no free blockedPrefix',
+    planReason: 'public route upstream; this server asks a keyed route first (key-gate.ts); no free blockedPrefix',
     upstreamRoutes: [
       { path: '/api/v1/eu/markets', method: 'GET', params: [], transport: 'koFetch', role: 'primary' },
     ],

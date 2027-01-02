@@ -7,25 +7,15 @@ Add to `settings.json` (`cmd-,` / `ctrl-,`):
   "context_servers": {
     "meigu-data": {
       "source": "custom",
-      "url": "https://mcp.meigu.io/mcp"
-    }
-  }
-}
-```
-
-If you already have an API key:
-
-```json
-{
-  "context_servers": {
-    "meigu-data": {
-      "source": "custom",
       "url": "https://mcp.meigu.io/mcp",
       "headers": { "Authorization": "Bearer YOUR_KEY" }
     }
   }
 }
 ```
+
+A key is free with an account: https://meigu.io/en/ai/mcp/ . Without it the tools are listed and every call
+answers with that address.
 
 ## Verify
 

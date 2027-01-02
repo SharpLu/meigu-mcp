@@ -2,38 +2,21 @@
 
 Connects over remote HTTP; there is nothing to install.
 
-Settings → Developer → Edit Config, then add:
+A key is free with an account: https://meigu.io/en/ai/mcp/ . Without it the tools are listed and every call
+answers with that address.
 
-```json
-{
-  "mcpServers": {
-    "meigu-data": {
-      "type": "http",
-      "url": "https://mcp.meigu.io/mcp"
-    }
-  }
-}
-```
-
-If you already have an API key, add the server as a custom connector instead, so that the
-key travels in a header: Settings → Connectors → Add → Add custom connector, URL
-`https://mcp.meigu.io/mcp`, API key sign-in, sent as `Authorization: Bearer`. Do not put the
-key in the URL.
-
-If the entry is ignored, update Claude Desktop: older versions do not support remote
-HTTP servers.
+Settings → Connectors → Add → Add custom connector, URL `https://mcp.meigu.io/mcp`, sign-in method
+"API key", sent as `Authorization: Bearer`. The same connector then works on claude.ai. A connector's
+settings cannot be edited afterwards: to change the key, remove it and add it again.
 
 ## Verify
 
-Restart Claude Desktop, open a new chat, and look for the tools icon
+Open a new chat, and look for the tools icon
 (🔨). Ask: *"What did Congress members trade last month?"*
 
 ## Notes
 
-- No account is needed for demo mode; existing `ko_live_...` keys keep working.
-- Config file locations: macOS
-  `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows
-  `%APPDATA%\Claude\claude_desktop_config.json`.
+- The free Claude plan allows one custom connector.
 
 ## Government contracts
 

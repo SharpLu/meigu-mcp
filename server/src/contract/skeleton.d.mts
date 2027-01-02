@@ -84,7 +84,7 @@ export function callTool(
   base: string,
   tool: string,
   args: unknown,
-  opts?: { fetchImpl?: typeof fetch; timeoutMs?: number; version?: string },
+  opts?: { fetchImpl?: typeof fetch; timeoutMs?: number; version?: string; key?: string },
 ): Promise<{ ok: true; status: number; body: unknown } | { ok: false; stale?: boolean; err: string }>;
 export function firstText(rpc: unknown): string;
 export function isRateLimited(rpc: unknown): boolean;
@@ -92,7 +92,5 @@ export function isRateLimited(rpc: unknown): boolean;
 export const MAX_RATE_LIMIT_RETRIES: 3;
 export function runGoldenGate(
   fixtures: GoldenFixture[],
-  opts: { base: string; fetchImpl?: typeof fetch; rateLimitBackoffMs?: number; sleep?: (ms: number) => Promise<void>;
-    /** The deployed version every answer has to name; without it `base` must be loopback. */
-    version?: string; staleWaits?: number; staleBackoffMs?: number },
+  opts: { base: string; fetchImpl?: typeof fetch; rateLimitBackoffMs?: number; sleep?: (ms: number) => Promise<void> },
 ): Promise<GateResult>;

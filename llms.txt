@@ -9,18 +9,18 @@
 Base REST URL: https://api.meigu.io (paths start with /api/v1/)
 MCP endpoint (Streamable HTTP, stateless): https://mcp.meigu.io/mcp
 Auth (REST): Authorization: Bearer ko_live_...  |  keyless demo: append ?demo=true
-Auth (MCP): Authorization: Bearer ko_live_... header; keyless = demo mode. Never put a key in the URL
-No account needed (demo mode). Existing ko_live_... API keys keep working; a free one is at https://meigu.io/ai/mcp/
-Access: meigu.io is free and sells no plan. Open now: the latest 13F quarter; every Congress trade on file, no date limit (without a key 25 rows a request, first page only); the trailing 92 days of insider, Form 144, contract and fails-to-deliver data; 365 days of prices; the latest quarterly statement; the list of a company's SEC filings, about the latest 1,000 whatever their dates (not the documents). Without a key: 1,000 requests an hour per network address, 25 rows on most lists, first page only. With an existing key: 200 requests a day, up to 500 rows, further pages, the same periods. Anything else returns PLAN_REQUIRED or SIGNIN_REQUIRED: withheld, not missing
+Auth (MCP): Authorization: Bearer ko_live_... header, required for every tools/call; connecting and tools/list are open. Keep the key out of the URL
+A key is free with an account: https://meigu.io/ai/mcp/ (English: https://meigu.io/en/ai/mcp/). REST demo mode needs no account
+Access: meigu.io is free and sells no plan. Open now: the latest 13F quarter; every Congress trade on file, no date limit (without a key 25 rows a request, first page only); the trailing 92 days of insider, Form 144, contract and fails-to-deliver data; 365 days of prices; the latest quarterly statement; the list of a company's SEC filings, about the latest 1,000 whatever their dates (not the documents). REST without a key: 1,000 requests an hour per network address, 25 rows on most lists, first page only. With a free key: 200 requests a day, up to 500 rows, further pages, the same periods. Anything else returns PLAN_REQUIRED or SIGNIN_REQUIRED: withheld, not missing
 Response envelope (most endpoints): {"data": ..., "meta": {total_count, page, per_page, truncated?, upgrade_hint?}}; a few nest pagination inside data (e.g. stock-holders)
 Errors: {"error": {"code": "PLAN_REQUIRED" | "RATE_LIMIT_EXCEEDED" | ..., "message": "..."}}
 
 ## Connect an MCP client
 
-- Claude Code: claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp
-- Claude Desktop: {"mcpServers": {"meigu-data": {"type": "http", "url": "https://mcp.meigu.io/mcp"}}}
-- Cursor (~/.cursor/mcp.json): {"mcpServers": {"meigu-data": {"url": "https://mcp.meigu.io/mcp"}}}
-- Codex CLI: codex mcp add meigu-data --url https://mcp.meigu.io/mcp
+- Claude Code: claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"
+- Claude Desktop: Settings > Connectors > Add custom connector, URL https://mcp.meigu.io/mcp, sign-in method "API key", sent as Authorization: Bearer
+- Cursor (~/.cursor/mcp.json): {"mcpServers": {"meigu-data": {"url": "https://mcp.meigu.io/mcp", "headers": {"Authorization": "Bearer YOUR_KEY"}}}}
+- Codex CLI: codex mcp add meigu-data --url https://mcp.meigu.io/mcp --bearer-token-env-var MEIGU_API_KEY
 - Former server name: ko-sec-data. Existing configs keep working; the name is a label in the client's own config
 
 ## MCP tools (27)

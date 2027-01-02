@@ -279,25 +279,23 @@ export function evaluateTools(status, body, min = MIN_TOOLS) {
 }
 
 /**
- * The pinned calls against the version that now serves (`golden-gate.mjs --live`). `run` null = it was not run, and
- * `why` says so: SKIP. Exit 3 = nothing moved but ko-api's limit left cases unanswered: SKIP with the number that was
- * compared, never a PASS, never a rollback. A run that compared nothing is not a pass.
- * @param {{code: number, output: string, timedOut?: boolean}|null} run @param {string} [why]
+ * A key nobody has. The deployed Worker passes it on like a reader's, the API says it does not know it, and the
+ * reader is told so: the whole way there and back, without a key of ours in CI. One constant, so that the API looks it
+ * up once and remembers.
  */
-export function evaluateGolden(run, why = "") {
-  if (!run) return { name: "golden_contract", ok: true, skipped: true, examined: 0, detail: why };
-  const [, examined, pinned] = String(run.output).match(/checked (\d+)\/(\d+) cases/)?.map(Number) ?? [0, 0, 0];
-  const limited = run.code === 3;
-  return {
-    name: "golden_contract",
-    ok: limited || (run.code === 0 && examined > 0),
-    skipped: limited,
-    examined,
-    detail: run.timedOut ? "TIMED OUT"
-      : limited ? `${examined} of ${pinned} cases compared and unchanged, the rest refused by ko-api's rate limit`
-        : `${examined} of ${pinned} cases compared, exit ${run.code}`,
-  };
-}
+export const NOBODYS_KEY = `ko_live_${"0".repeat(40)}`;
+
+const said = (r) => String(r?.body?.result?.content?.[0]?.text ?? "");
+const refused = (name, r, want, detail) => {
+  const ok = r.ok === true && r.status === 200 && r.body?.result?.isError === true && want.test(said(r));
+  return { name, ok, examined: 1, detail: ok ? detail : r.ok ? `HTTP ${r.status}: ${truncate(said(r) || JSON.stringify(r.body), 200).text}` : r.err };
+};
+/** What a caller without a key is told (src/key-gate.ts). `r`: an answer of callTool. */
+export const evaluateKeyless = (r) =>
+  refused("keyless_refused", r, /meigu\.io\/ai\/mcp\//, "a call without a key is refused, with the address of the key page");
+/** NOBODYS_KEY: only the API can know that it is none, so these words mean the API was reached and its answer read. */
+export const evaluateApiReached = (r) =>
+  refused("api_reached", r, /This key was stopped|This key cannot be checked right now|Too many requests in a short time/, "the deployed version asked the API about a key and passed its answer on");
 
 /**
  * Fold check results into a verdict plus the counts each gate produced.

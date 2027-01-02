@@ -469,7 +469,7 @@ export function assertLoopback(base) {
 
 export const VERSION_HEADER = 'x-meigu-mcp-version';
 
-/** One tools/call. With `version`, an answer of any other version is no answer: `stale`, never compared. */
+/** One tools/call. `key`: sent as the reader's key. With `version` (the check after a deploy), an answer of any other version is no answer: `stale`, never compared. */
 export async function callTool(base, tool, args, opts) {
   const o = opts || {};
   const fetchImpl = o.fetchImpl || globalThis.fetch;
@@ -479,7 +479,7 @@ export async function callTool(base, tool, args, opts) {
   try {
     const res = await fetchImpl(base + '/mcp', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(o.key ? { authorization: 'Bearer ' + o.key } : {}) },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }),
       signal: ctrl.signal,
     });
@@ -539,15 +539,11 @@ export const MAX_RATE_LIMIT_RETRIES = 3;
  * are also hard-capped at MAX_RATE_LIMIT_RETRIES per run, so a limit that hits
  * every first call but clears on every retry costs at most 3 waits (15 s), not
  * one per case (94 x 5 s would pass the 6-minute step backstop; review of #37, nit 3).
- *
- * `version` (after a deploy): the base may be the public address, because every answer then has to name that version
- * itself (X-Meigu-Mcp-Version) before it is compared. Right after the switch a data center may still run the old one:
- * such an answer is asked for again, `staleWaits` times in all with `staleBackoffMs` between, then it is unreachable.
  */
 export async function runGoldenGate(fixtures, opts) {
   const o = opts || {};
   const base = o.base;
-  if (!o.version) assertLoopback(base);
+  assertLoopback(base);
   const fetchImpl = o.fetchImpl || globalThis.fetch;
   const backoffMs = o.rateLimitBackoffMs ?? 5000;
   const sleep = o.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -561,15 +557,7 @@ export async function runGoldenGate(fixtures, opts) {
   let tools = 0;
   let retryAllowed = true;
   let retries = 0;
-  let staleWaits = o.staleWaits ?? 12;
-  const call = async (tool, args) => {
-    for (;;) {
-      const r = await callTool(base, tool, args, { fetchImpl, version: o.version });
-      if (!r.stale || staleWaits <= 0) return r;
-      staleWaits -= 1;
-      await sleep(o.staleBackoffMs ?? 5000);
-    }
-  };
+  const call = (tool, args) => callTool(base, tool, args, { fetchImpl });
 
   for (const fx of fixtures) {
     tools += 1;

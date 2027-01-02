@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractUserKey, resolveApiKey, keyTransport } from "../auth.js";
+import { extractUserKey, keyTransport, sentSomething } from "../auth.js";
 
 const req = (opts: { auth?: string; xkey?: string; oldXkey?: string; qs?: string }) =>
   new Request(`https://mcp.meigu.io/mcp${opts.qs ? `?${opts.qs}` : ""}`, {
@@ -43,13 +43,24 @@ describe("extractUserKey", () => {
   });
 });
 
-describe("resolveApiKey (fallback-key vulnerability fix)", () => {
-  it("returns the user key when present", () => {
-    expect(resolveApiKey("ko_live_user")).toBe("ko_live_user");
+describe("both prefixes", () => {
+  it.each(["mg_live_a1", "ko_live_a1"])("%s in every place a key can be", (k) => {
+    for (const o of [{ auth: `Bearer ${k}` }, { auth: k }, { xkey: k }, { oldXkey: k }, { qs: `key=${k}` }]) expect(extractUserKey(req(o))).toBe(k);
   });
-  it("returns empty string when no user key (-> demo mode, NOT a deployment key)", () => {
-    expect(resolveApiKey(undefined)).toBe("");
-    expect(resolveApiKey("")).toBe("");
+});
+
+describe("what people really type", () => {
+  it.each(["ko_live_a1", "Bearer Bearer ko_live_a1", "bearer  ko_live_a1 "])("%s", (auth) => {
+    expect(extractUserKey(req({ auth }))).toBe("ko_live_a1");
+    expect(keyTransport(req({ auth }))).toBe("header");
+  });
+  it("x-api-key, the third header claude.ai offers", () => {
+    expect(extractUserKey(new Request("https://mcp.meigu.io/mcp", { headers: { "x-api-key": "ko_live_a1" } }))).toBe("ko_live_a1");
+  });
+  it("tells nothing sent from something wrong sent", () => {
+    expect(sentSomething(req({}))).toBe(false);
+    expect(sentSomething(req({ auth: "Bearer sk-1" }))).toBe(true);
+    expect(sentSomething(req({ qs: "key=abc" }))).toBe(true);
   });
 });
 

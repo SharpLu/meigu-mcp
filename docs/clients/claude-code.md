@@ -2,17 +2,8 @@
 
 Connect [meigu.io](https://meigu.io) to Claude Code in one command.
 
-## Demo mode (no key)
-
-```bash
-claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp
-```
-
-No account is needed. Demo mode is rate-limited per IP and covers core SEC tools.
-
-## With an API key
-
-Existing `ko_live_...` keys keep working:
+A key is free with an account: https://meigu.io/en/ai/mcp/ . Without it the tools are listed and every call
+answers with that address.
 
 ```bash
 claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp \

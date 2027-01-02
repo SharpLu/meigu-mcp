@@ -2,7 +2,7 @@
  * Boot the Worker built from THIS working tree, on loopback, and hand back a
  * base URL. Nothing here can reach a deployed version.
  *
- * `wrangler dev` bundles src/index.ts with the same esbuild pipeline
+ * `wrangler dev` bundles scripts/golden-worker.ts (src/app.ts, without the key gate) with the same esbuild pipeline
  * `wrangler versions upload` uses and runs it in workerd -- the real runtime,
  * not a Node emulation of it. It needs no Cloudflare credentials, which is why
  * this gate can run before the deploy step rather than after it.
@@ -45,7 +45,7 @@ export async function startLocalWorker({ cwd = process.cwd(), readyTimeoutMs = 1
   // the whole group.
   const child = spawn(
     'npx',
-    ['wrangler', 'dev', '--ip', '127.0.0.1', '--port', String(port)],
+    ['wrangler', 'dev', 'scripts/golden-worker.ts', '--ip', '127.0.0.1', '--port', String(port)],
     {
       cwd,
       env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false', FORCE_COLOR: '0' },

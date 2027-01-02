@@ -1,7 +1,14 @@
+import { DEAD_KEY, limitWords } from "./key-gate.js";
+
 export interface KoConfig {
   baseUrl: string;
   apiKey: string;
+  /** Whether the API has accepted the key in this request (key-gate.ts). */
+  key?: { accepted: boolean };
 }
+
+/** Routes the tools use that answer whatever key comes along (registry: auth 'public'; registry-upstream.test.ts). */
+export const OPEN_TO_ALL: ReadonlySet<string> = new Set(["/api/v1/eu/markets"]);
 
 export interface KoFetchOptions {
   /** Override the default budget; keep it strictly below the upstream route timeout. */
@@ -199,7 +206,7 @@ export async function koFetch<T = unknown>(
 ): Promise<T> {
   const url = new URL(path, config.baseUrl);
 
-  // When no API key, use demo mode
+  // Without a key: demo mode. Only the golden gate gets here without one (key-gate.ts).
   if (!config.apiKey) {
     url.searchParams.set("demo", "true");
   }
@@ -234,6 +241,14 @@ export async function koFetch<T = unknown>(
     throw e;
   }
 
+  // The API checks the key before it does anything else, so an answer of its own means it took the key. Not
+  // 401 and 429; not 404, which an address that does not exist also gives; not 5xx; not a route open to everyone; and
+  // not an address that is no longer the one asked for (an argument of ".." moves it up, maybe to an open route).
+  const own = res.status < 500 && ![401, 404, 429].includes(res.status);
+  if (config.key && own && url.pathname === path && !OPEN_TO_ALL.has(path)) {
+    config.key.accepted = true;
+  }
+
   if (!res.ok) {
     // Surface a generic, status-based message — do NOT pass through ko-api's raw
     // error body (could contain internal/upstream detail) to the model/user.
@@ -262,6 +277,9 @@ export async function koFetch<T = unknown>(
         ? " Without an API key the hourly allowance is shared by everyone whose AI service calls from the same network address, so it can be used up by others. " +
           "Nothing was looked up: do not report this as missing data. Try again later, or send the reader's own API key if there is one (Authorization: Bearer <your key>)."
         : "";
+    // With a reader's key the two answers about the key itself are said in words they can act on.
+    if (config.apiKey && res.status === 401) throw new KoApiError(DEAD_KEY, 401, code, details);
+    if (config.apiKey && res.status === 429) throw new KoApiError(`meigu.io API error (429): ${limitWords(detail)}`, 429, code, details);
     throw new KoApiError(
       `meigu.io API error (${res.status}): ${generic[res.status] ?? "Request failed"}${detail}${plan}`,
       res.status, code, details,

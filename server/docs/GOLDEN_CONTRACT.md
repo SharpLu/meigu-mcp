@@ -61,10 +61,8 @@ Here staleness is not mitigated, it is **unreachable**:
 2. **A remote base is refused, not merely discouraged.** `assertLoopback()` in
    `src/contract/skeleton.mjs` throws on any host that is not
    `127.0.0.1` / `localhost` / `[::1]`, and `runGoldenGate` calls it before its
-   first fetch. The one way past it is `--live <base> --version <id>`, the check
-   AFTER a deploy: there every answer has to name that version in
-   `X-Meigu-Mcp-Version` before it is compared, so an older build is not graded
-   either. Offline tests assert the refusal and the version rule.
+   first fetch. Offline
+   tests assert the refusal.
 3. **It runs before the upload.** Red means nothing shipped, so there is never a
    deployed build for the gate to confuse with this one -- which also makes it a
    real gate rather than a post-mortem.

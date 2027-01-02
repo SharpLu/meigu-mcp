@@ -92,10 +92,33 @@ describe("koFetch error pass-through (no raw upstream body leaked)", () => {
     expect((await ask("k")).message).not.toContain("shared by everyone");
   });
 
+  it("with a key: a stopped one and a used-up day are said in words, in Chinese and English, with what to do", async () => {
+    const ask = () => koFetch({ baseUrl: "https://api.meigu.io", apiKey: "ko_live_x" }, "/x").catch((e: Error) => e) as Promise<Error>;
+    fetchMock.mockResolvedValue(errJson(401, { error: { code: "INVALID_API_KEY", message: "Invalid or revoked API key" } }));
+    expect((await ask()).message).toMatch(/这把密钥已经停用.*https:\/\/meigu\.io\/ai\/mcp\/[\s\S]*This key was stopped/);
+    fetchMock.mockResolvedValue(errJson(429, { error: { code: "RATE_LIMIT_EXCEEDED", message: "Rate limit exceeded. free plan allows 200 requests/day." } }));
+    expect((await ask()).message).toMatch(/今天的次数用完了[\s\S]*00:00 UTC/);
+    fetchMock.mockResolvedValue(errJson(429, { error: { code: "RATE_LIMIT_EXCEEDED", message: "Too many requests with this key in a short time. Please try again in 42 seconds." } }));
+    expect((await ask()).message).toMatch(/42 秒后再试[\s\S]*in 42 seconds/);
+  });
+
+  it("with a key: a 429 never says the key is fine; for one the API does not know, it says what to do about it", async () => {
+    const ask = async (message: string) => {
+      fetchMock.mockResolvedValue(errJson(429, { error: { code: "RATE_LIMIT_EXCEEDED", message } }));
+      return (await koFetch({ baseUrl: "https://api.meigu.io", apiKey: "ko_live_x" }, "/x").catch((e: Error) => e) as Error).message;
+    };
+    const unknown = await ask("Too many unknown API keys. Please try again later."); // the API's own words (api-auth.ts)
+    expect(unknown).toMatch(/现在没法核对这把密钥。刚建的，过一分钟再试.*没复制完整.*https:\/\/meigu\.io\/ai\/mcp\/[\s\S]*cannot be checked right now.*https:\/\/meigu\.io\/en\/ai\/mcp\//);
+    expect(unknown).not.toMatch(/太快|Too many requests/);
+    const busy = await ask("The service is busy. Please try again in a few minutes.");
+    expect(busy).toMatch(/过一会儿再试[\s\S]*a little later/);
+    for (const text of [unknown, busy]) expect(text).not.toMatch(/没有问题|不用换|is fine/);
+  });
+
   it("replaces the website's sign-in sentence with what an MCP caller can do", async () => {
     fetchMock.mockResolvedValue(errJson(403, { error: { code: "SIGNIN_REQUIRED", message: "Sign in (free) to see more rows." } }));
     const err = await koFetch({ baseUrl: "https://api.meigu.io", apiKey: "" }, "/x").catch((e: Error) => e) as Error;
     expect(err.message).not.toContain("Sign in (free)");
-    expect(err.message).toContain("A reader with a key can send it (Authorization: Bearer <your key>)");
+    expect(err.message).toContain("with a key can send it (Authorization: Bearer <your key>)");
   });
 });
