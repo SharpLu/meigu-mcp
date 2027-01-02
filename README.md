@@ -91,9 +91,10 @@ managed service (ClickHouse in three regions: Europe, Asia and North America; 29
 refreshing on each source's publication schedule).
 
 > **Renamed in December 2026**: the MCP server is now called `meigu-data` (it was
-> `ko-sec-data`). A client that already has it as `ko-sec-data` keeps working as it is:
-> that name is a label in your own config. The `x-ko-api-key` header is still accepted
-> next to `x-meigu-api-key`. The packages keep their names: `ko-edgar` on PyPI,
+> `ko-sec-data`). The name is only a label in your own config, so an old entry may
+> keep it, but **since January 2027 an entry without a key connects and then has every
+> question refused**: put your key into it, or remove it and add it again. The
+> `x-ko-api-key` header is still accepted next to `x-meigu-api-key`. The packages keep their names: `ko-edgar` on PyPI,
 > `@ko-io/sdk` and `@ko-io/mcp-sec-data` on npm.
 >
 > **stdio bridge**: the published `@ko-io/mcp-sec-data` 0.1.0 points at a host that no

@@ -7,7 +7,7 @@ Local **stdio** MCP server that transparently proxies to the hosted [meigu.io](h
 **Prefer the remote HTTP server when your client supports it** — it needs no local process:
 
 ```bash
-claude mcp add ko-sec-data --transport http https://mcp.meigu.io/mcp
+claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
 
 Use this package only when your MCP client speaks **stdio only** (no remote/Streamable HTTP support). It runs locally, forwards every `tools/list` and `tools/call` to the hosted server, and streams results back verbatim.

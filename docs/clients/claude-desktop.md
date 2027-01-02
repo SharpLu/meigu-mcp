@@ -7,7 +7,8 @@ answers with that address.
 
 Settings → Connectors → Add → Add custom connector, URL `https://mcp.meigu.io/mcp`, sign-in method
 "API key", sent as `Authorization: Bearer`. The same connector then works on claude.ai. A connector's
-settings cannot be edited afterwards: to change the key, remove it and add it again.
+settings cannot be edited afterwards: to change the key, or to give one to a connector you added before
+without it, remove it and add it again.
 
 ## Verify
 

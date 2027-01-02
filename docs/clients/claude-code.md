@@ -10,6 +10,13 @@ claude mcp add meigu-data --transport http https://mcp.meigu.io/mcp \
   --header "Authorization: Bearer YOUR_KEY"
 ```
 
+Added it before? Claude Code refuses a second server of the same name. Remove the old one first, under the
+name it has (`claude mcp list` shows it), in the folder where you added it:
+
+```bash
+claude mcp remove meigu-data     # or: meigu, ko-sec-data
+```
+
 ## Verify
 
 ```
